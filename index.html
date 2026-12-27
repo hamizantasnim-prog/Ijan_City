@@ -286,7 +286,7 @@ function onRoad(x,z){return roads.children.some(g=>{const r=seg(g),dx=x-r.x,dz=z
 function boxes(o){if(o.parent!==roads&&!o.userData.len)return[foot(o)];const r=seg(o),out=[];
  for(let t=-r.L/2+1;t<=r.L/2-1;t+=1){const x=r.x+r.c*t,z=r.z-r.s*t;out.push(new THREE.Box3(new THREE.Vector3(x-1.9,0,z-1.9),new THREE.Vector3(x+1.9,5,z+1.9)))}return out}
 function clash(box,self,withRoads=true){const A=self?boxes(self):[box],road=self&&self.userData.len;
- if(A.some(a=>a.min.x<-25.3||a.max.x>64||a.min.z<-64||a.max.z>64))return true;
+ if(A.some(a=>a.min.x<(road?-26.5:-25.3)||a.max.x>64||a.min.z<-64||a.max.z>64))return true;
  const others=[...buildings.children,...(road?[]:nature.children),...(withRoads&&!road?roads.children:[])];
  return others.some(o=>o!==self&&boxes(o).some(b=>A.some(a=>hitXZ(a,b))))}
 let solid=[],asphalt=[];
@@ -454,7 +454,7 @@ let line=null;
 const ghostMat=new THREE.MeshBasicMaterial({color:0x444444,transparent:true,opacity:.6}),ghost=new THREE.Mesh(new THREE.BoxGeometry(1,.2,4),ghostMat);ghost.visible=false;scene.add(ghost);
 function groundAt(e){aim(e);const f=ray.intersectObject(ground);return f.length?f[0].point:null}
 function snapRoad(p){if(p.x<-19&&Math.abs(p.z)<6)return{x:-25,z:0,anchor:true};let best=null,d=3;for(const g of roads.children){const r=seg(g),t=THREE.MathUtils.clamp((p.x-r.x)*r.c-(p.z-r.z)*r.s,-r.L/2,r.L/2),x=r.x+r.c*t,z=r.z-r.s*t,n=Math.hypot(p.x-x,p.z-z);if(n<d){d=n;best={x,z}}}return best||{x:p.x,z:p.z}}
-function draft(a,b){if(b.anchor&&!a.anchor)[a,b]=[b,a];b=Math.abs(b.x-a.x)>=Math.abs(b.z-a.z)?{x:b.x,z:a.z}:{x:a.x,z:b.z};const dx=b.x-a.x,dz=b.z-a.z,g=new THREE.Group();g.position.set((a.x+b.x)/2,0,(a.z+b.z)/2);g.rotation.y=Math.atan2(-dz,dx);g.userData.len=Math.hypot(dx,dz);return g}
+function draft(a,b){if(b.anchor&&!a.anchor)[a,b]=[b,a];if(a.anchor)b={x:Math.max(b.x,a.x),z:a.z};b=Math.abs(b.x-a.x)>=Math.abs(b.z-a.z)?{x:b.x,z:a.z}:{x:a.x,z:b.z};const dx=b.x-a.x,dz=b.z-a.z,g=new THREE.Group();g.position.set((a.x+b.x)/2,0,(a.z+b.z)/2);g.rotation.y=Math.atan2(-dz,dx);g.userData.len=Math.hypot(dx,dz);return g}
 function cancelLine(){line=null;ghost.visible=false}
 el.addEventListener('pointerdown',e=>{if(!e.isPrimary)return cancelLine();if(active!=='road')return;const p=groundAt(e);if(p)line={a:snapRoad(p),d:null}});
 el.addEventListener('pointermove',e=>{if(!line||!e.isPrimary)return;const p=groundAt(e);if(!p)return;const d=draft(line.a,snapRoad(p));line.d=d;
