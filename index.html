@@ -240,7 +240,7 @@ function makePark(x,z){const g=new THREE.Group();g.position.set(x,0,z);const law
 const river=new THREE.Mesh(new THREE.PlaneGeometry(11,130),M.water);river.rotation.x=-Math.PI/2;river.position.set(-31,.025,0);scene.add(river);
 for(const x of [-36.7,-25.3]){const bank=new THREE.Mesh(RB(.75,.28,82),M.cream);bank.position.set(x,.04,0);scene.add(bank)}
 // jambatan tar
-addBox(props,-31,0,0,12,.22,4.6,M.road);for(const zz of [-2.45,2.45]){addBox(props,-31,0,zz,12.4,.42,.3,M.concrete);for(let xx=-37;xx<=-25;xx+=2)addBox(props,xx,.4,zz,.14,.55,.14,M.concrete);addBox(props,-31,.92,zz,12.4,.12,.16,M.metal)}
+addBox(props,-31,0,0,12,.16,4,M.road);for(const zz of [-2.4,2.4])addBox(props,-31,0,zz,12,.12,.8,M.concrete);for(const zz of [-2.95,2.95]){addBox(props,-31,0,zz,12.4,.42,.3,M.concrete);for(let xx=-37;xx<=-25;xx+=2)addBox(props,xx,.4,zz,.14,.55,.14,M.concrete);addBox(props,-31,.92,zz,12.4,.12,.16,M.metal)}
 // paved local road layout
 roadSegment(-1,0,'h',48);roadSegment(-1,12,'h',38);roadSegment(-1,-12,'h',38);roadSegment(-10,0,'v',24);roadSegment(12,0,'v',24);
 // Malay village and town blocks
@@ -252,7 +252,7 @@ function toast(msg){const el=document.getElementById('toast');el.textContent=msg
 function stats(){document.getElementById('money').textContent=money.toLocaleString('en-US');document.getElementById('people').textContent=pop}
 function save(){try{localStorage.setItem('ijanCityMalaysiaReal_v2',JSON.stringify({money,pop}))}catch(e){}}
 try{const s=JSON.parse(localStorage.getItem('ijanCityMalaysiaReal_v2')||'null');if(s){money=s.money??money;pop=s.pop??pop;stats()}}catch(e){}
-function setTool(t){active=t;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));document.getElementById('hint').textContent=t==='select'?'1 jari gerak · 2 jari pusing · Cubit zum':t==='delete'?'Sentuh objek yang hendak dipadam':'Sentuh tanah untuk bina: '+t}
+function setTool(t){active=t;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));document.getElementById('hint').textContent=t==='select'?'1 jari gerak · 2 jari pusing · Cubit zum':t==='road'?'Tarik jari untuk bina jalan':t==='delete'?'Sentuh objek yang hendak dipadam':'Sentuh tanah untuk bina: '+t}
 document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 const ray=new THREE.Raycaster(),pt=new THREE.Vector2();
 function snap(v){return Math.round(v/2)*2}
@@ -405,8 +405,8 @@ function put(o){const b=rectOf(o);[...nature.children].forEach(q=>q!==o&&hitXZ(b
 // lebuhraya + susur keluar
 const way=new THREE.Group();scene.add(way);
 const strip=(x,z,w,d,y,m)=>B(way,x,y,z,w,.14,d,m);
-strip(-50,0,10,130,.04,M.road);B(way,-50,.18,0,.35,.5,130,M.concrete);for(const s of [-1,1])B(way,-50+s*5.2,.1,0,.2,.45,130,M.metal);
-strip(-35,0,22,4,.06,M.road);
+strip(-50,0,10,130,.04,M.road);B(way,-50,.18,0,.35,.5,130,M.concrete);B(way,-55.2,.1,0,.2,.45,130,M.metal);for(const s of [-1,1])B(way,-44.8,.1,s*50,.2,.45,30,M.metal);
+strip(-35.5,0,21,4,.02,M.road);
 const ramp=s=>new THREE.CubicBezierCurve3(new THREE.Vector3(-46.5,.16,s*36),new THREE.Vector3(-45.8,.16,s*14),new THREE.Vector3(-43,.16,s*.95),new THREE.Vector3(-34,.16,s*.95));
 function ribbon(c,w){const v=[],ix=[],n=80;for(let i=0;i<=n;i++){const p=c.getPoint(i/n),d=c.getTangent(i/n),nx=-d.z*w/2,nz=d.x*w/2;v.push(p.x+nx,.15,p.z+nz,p.x-nx,.15,p.z-nz);if(i<n){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3)}}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(ix);geo.computeVertexNormals();
@@ -453,8 +453,8 @@ function junctions(){lamps.length=0;signals.clear();const list=roads.children.ma
 let line=null;
 const ghostMat=new THREE.MeshBasicMaterial({color:0x444444,transparent:true,opacity:.6}),ghost=new THREE.Mesh(new THREE.BoxGeometry(1,.2,4),ghostMat);ghost.visible=false;scene.add(ghost);
 function groundAt(e){aim(e);const f=ray.intersectObject(ground);return f.length?f[0].point:null}
-function snapRoad(p){let best=null,d=3;for(const g of roads.children){const r=seg(g),t=THREE.MathUtils.clamp((p.x-r.x)*r.c-(p.z-r.z)*r.s,-r.L/2,r.L/2),x=r.x+r.c*t,z=r.z-r.s*t,n=Math.hypot(p.x-x,p.z-z);if(n<d){d=n;best={x,z}}}return best||{x:p.x,z:p.z}}
-function draft(a,b){b=Math.abs(b.x-a.x)>=Math.abs(b.z-a.z)?{x:b.x,z:a.z}:{x:a.x,z:b.z};const dx=b.x-a.x,dz=b.z-a.z,g=new THREE.Group();g.position.set((a.x+b.x)/2,0,(a.z+b.z)/2);g.rotation.y=Math.atan2(-dz,dx);g.userData.len=Math.hypot(dx,dz);return g}
+function snapRoad(p){if(p.x<-19&&Math.abs(p.z)<6)return{x:-25,z:0,anchor:true};let best=null,d=3;for(const g of roads.children){const r=seg(g),t=THREE.MathUtils.clamp((p.x-r.x)*r.c-(p.z-r.z)*r.s,-r.L/2,r.L/2),x=r.x+r.c*t,z=r.z-r.s*t,n=Math.hypot(p.x-x,p.z-z);if(n<d){d=n;best={x,z}}}return best||{x:p.x,z:p.z}}
+function draft(a,b){if(b.anchor&&!a.anchor)[a,b]=[b,a];b=Math.abs(b.x-a.x)>=Math.abs(b.z-a.z)?{x:b.x,z:a.z}:{x:a.x,z:b.z};const dx=b.x-a.x,dz=b.z-a.z,g=new THREE.Group();g.position.set((a.x+b.x)/2,0,(a.z+b.z)/2);g.rotation.y=Math.atan2(-dz,dx);g.userData.len=Math.hypot(dx,dz);return g}
 function cancelLine(){line=null;ghost.visible=false}
 el.addEventListener('pointerdown',e=>{if(!e.isPrimary)return cancelLine();if(active!=='road')return;const p=groundAt(e);if(p)line={a:snapRoad(p),d:null}});
 el.addEventListener('pointermove',e=>{if(!line||!e.isPrimary)return;const p=groundAt(e);if(!p)return;const d=draft(line.a,snapRoad(p));line.d=d;
