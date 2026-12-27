@@ -1,39 +1,42 @@
-PROMPT PEMBANGUNAN — IJAN CITY BUILDER: MALAYSIA EDITION
+PROMPT VISUAL OVERHAUL — IJAN CITY BUILDER: REALISTIC MALAYSIA EDITION
 
-Bertindak sebagai senior mobile game developer, Three.js technical artist dan UI/UX designer.
-Bangunkan IJAN CITY BUILDER, sebuah permainan city-builder 3D untuk telefon Android dengan inspirasi visual SimCity BuildIt. Identiti permainan mestilah Malaysia: rumah kampung kayu bertiang dengan serambi dan bumbung tradisional, rumah teres moden Malaysia, kedai runcit, masjid berkubah dengan menara, pokok kelapa/palma, pokok tropika, taman kejiranan, sungai kecil, jambatan dan jalan raya.
+Anda ialah senior Three.js game developer, environment artist dan technical artist untuk mobile city-builder. Ubah projek sedia ada kepada city-builder 3D bandar kecil Malaysia dengan visual realistic/stylized-realistic yang hampir kepada miniatur seni bina dunia sebenar. Jangan hasilkan rupa kartun, low-poly atau blok placeholder.
 
-ARAHAN VISUAL
-- Gaya: polished stylized-realistic 3D isometric, ceria, bersih, terperinci dan konsisten.
-- Jangan gunakan low-poly kasar, kubus placeholder, tanah petak-petak yang kelihatan atau rupa prototaip.
-- Bangunan perlu mempunyai bumbung, tingkap, pintu, serambi, tekstur dan warna yang meyakinkan.
-- Gunakan pencahayaan lembut, ambient occlusion jika mampu, bayang-bayang terkawal, warna tropika dan air sungai yang menarik.
-- Kamera isometric/perspective dari atas; tiada first-person atau third-person sebagai fokus.
-- Dunia kecil dan padat, bukannya open world besar.
+ARAHAN ART DIRECTION
+- Rujukan: SimCity BuildIt dari segi city-builder, skala kecil dan kamera, tetapi material, tekstur dan seni bina lebih realistik.
+- Kamera orbit bebas 360 darjah, boleh tilt dari sudut isometric ke pandangan lebih rendah dan zum dekat/jauh.
+- Peta kecil, padat dan jelas; bukan open world besar.
+- Malaysia sebagai identiti: rumah kampung kayu bertiang, serambi, tangga, tingkap nako/kayu, bumbung genting; rumah teres Malaysia; kedai runcit; masjid dengan kubah dan menara; pokok kelapa, palma dan pokok teduhan tropika; longkang, kaki lima, jalan asphalt, sungai dan jambatan.
+- Warna semula jadi, bukan warna kartun. Kayu ada grain, genting ada corak, konkrit ada variasi, asphalt ada tekstur halus, kaca ada refleksi terkawal.
+- Gunakan PBR MeshStandardMaterial/MeshPhysicalMaterial, normal/roughness maps apabila ada, ambient occlusion, soft shadows, tone mapping dan pencahayaan siang semula jadi.
+- Pokok mesti mempunyai bentuk kanopi/daun lebih organik, bukan bebola hijau.
+- Elakkan petak grid yang kelihatan di atas tanah. Grid boleh wujud secara logik untuk placement sahaja.
+- Jangan guna emoji sebagai pengganti model 3D dalam dunia permainan.
 
-PLATFORM & TEKNOLOGI
-- Sasaran telefon Android.
-- Untuk versi web: HTML, CSS, JavaScript, Three.js, WebGL, GLB, IndexedDB/localStorage dan PWA.
-- Pastikan UI mesra sentuhan, butang besar, boleh dimainkan dalam orientasi landscape dan portrait.
-- Sediakan tetapan grafik Low/Medium/High, kawalan resolusi dan sasaran 30 FPS stabil; 60 FPS pilihan jika peranti mampu.
-- Optimumkan draw calls, texture memory, shadow maps, geometry, instancing dan LOD.
-- Jangan gunakan React/Vue/Angular/Bootstrap/Tailwind/jQuery.
+TEKNOLOGI & PRESTASI
+- Kekalkan HTML/CSS/JavaScript + Three.js + GLB untuk versi web/PWA.
+- Mobile-first Android, kawalan sentuh dan UI mudah.
+- Sasaran 30 FPS stabil; 60 FPS pilihan jika peranti mampu.
+- Kawal draw calls, texture memory, shadow resolution, geometry dan pixel ratio.
+- Sediakan tetapan grafik Low/Medium/High.
+- Gunakan LOD, instancing dan texture atlases untuk objek berulang.
+- Jangan tambah framework React/Vue/Angular/Bootstrap/Tailwind/jQuery.
+- Jangan cipta URL aset palsu. Jika aset GLB/tekstur belum tersedia, gunakan procedural geometry/material yang kemas dan nyatakan batasannya.
 
-GAMEPLAY
-1. Bandar kecil Malaysia dengan kawasan perumahan, komersial, kemudahan awam, taman dan sungai.
-2. Road builder: drag untuk jalan lurus; pilihan selekoh kiri/kanan; sambungan dan persimpangan automatik.
-3. Building builder: letak, alih, putar, padam dan naik taraf bangunan.
-4. Kategori: rumah kampung kayu, rumah teres, banglo, apartment kecil, kedai runcit, restoran, sekolah, klinik, masjid, taman.
-5. Kenderaan hanya bergerak di atas jalan; penduduk hanya bergerak di laluan pejalan kaki/kaki lima.
-6. Lampu isyarat, jambatan sungai dan animasi persekitaran.
-7. Sistem wang, populasi, tahap bandar dan simpan/muat bandar.
-8. Mulakan dengan satu peta kecil yang cantik dan lengkap; tambah kawasan kemudian.
+GAMEPLAY TERAS
+- Bandar kecil dengan rumah, kedai, masjid, taman, sungai dan jalan.
+- Builder untuk bina, alih, putar dan padam objek.
+- Road builder untuk jalan lurus, selekoh dan persimpangan.
+- Kereta hanya bergerak di atas jalan; penduduk hanya bergerak di kaki lima/laluan pejalan kaki.
+- Simpan/muat bandar dengan IndexedDB.
+- Sistem wang, populasi dan tahap bandar.
+- Kamera bebas orbit 360° dengan butang reset view.
 
-PERATURAN PEMBANGUNAN
-- Jangan merosakkan fungsi sedia ada.
-- Jangan padam aset GLB atau tekstur tanpa kebenaran.
-- Kekalkan struktur projek dan UI melainkan diminta.
-- Jangan gunakan placeholder untuk hasil akhir.
-- Uji setiap fasa pada telefon Android sebenar.
-- Sediakan changelog, senarai fail berubah, isu diketahui dan arahan menjalankan projek.
-- Utamakan kualiti visual dahulu sebelum menambah banyak sistem.
+PERATURAN KERJA
+1. Audit struktur projek dan fail GLB/tekstur dahulu.
+2. Jangan padam atau rename aset sedia ada.
+3. Jangan ubah fungsi yang tidak berkaitan dengan visual overhaul.
+4. Bina satu kawasan contoh yang berkualiti dahulu sebelum tambah kandungan.
+5. Uji pada telefon Android sebenar dan baiki clipping, sentuhan, FPS dan penggunaan memori.
+6. Sediakan changelog dan senarai fail yang berubah.
+7. Jangan dakwa visual photorealistic jika hanya procedural placeholder digunakan. Nyatakan aset sebenar yang masih diperlukan.
