@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#153f32">
+<title>IJAN CITY BUILDER — Malaysia Edition</title>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<style>
+:root{--forest:#153f32;--emerald:#1d6a50;--gold:#e7bd68;--cream:#f7f1df;--ink:#20332b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,system-ui,Arial,sans-serif;background:#b7d9c8;color:var(--ink)}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.topbar{position:absolute;top:env(safe-area-inset-top,8px);left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.brand,.stats,.panel,.hint{background:rgba(247,241,223,.94);border:1px solid rgba(21,63,50,.16);box-shadow:0 5px 18px #183e3025;backdrop-filter:blur(10px);border-radius:16px}
+.brand{padding:9px 13px;pointer-events:auto}.brand strong{display:block;font-size:13px;letter-spacing:.8px;color:var(--forest)}.brand small{font-size:10px;color:#62756b}
+.stats{display:flex;gap:12px;padding:9px 12px;align-items:center;font-size:12px;font-weight:800;pointer-events:auto}.stat b{color:var(--emerald)}
+.panel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.panel::-webkit-scrollbar{display:none}
+.tool{min-width:68px;border:1px solid #d6ddcf;border-radius:13px;background:#fffdf6;color:#345247;padding:8px 7px;font-size:11px;font-weight:750;display:flex;flex-direction:column;align-items:center;gap:5px;touch-action:manipulation}
+.tool .ico{font-size:22px}.tool.active{background:var(--forest);color:white;border-color:var(--forest)}
+.actionbar{position:absolute;right:10px;top:76px;display:flex;flex-direction:column;gap:8px}
+.round{border:0;border-radius:13px;background:var(--cream);color:var(--forest);font-size:19px;width:42px;height:42px;box-shadow:0 4px 14px #183e3025}
+.hint{position:absolute;left:50%;transform:translateX(-50%);top:76px;padding:8px 12px;font-size:11px;white-space:nowrap;max-width:calc(100% - 100px);overflow:hidden;text-overflow:ellipsis}
+.toast{position:absolute;left:50%;transform:translateX(-50%);top:120px;background:#173f32;color:white;padding:9px 14px;border-radius:12px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+.modal{position:absolute;inset:0;background:#0b211bb0;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}.modalbox{max-width:420px;width:100%;background:var(--cream);border-radius:20px;padding:18px;box-shadow:0 15px 50px #0005}
+.modalbox h2{margin:0 0 8px;color:var(--forest);font-size:20px}.modalbox p{font-size:13px;line-height:1.55;color:#53645b}.modalbox button{border:0;background:var(--forest);color:white;padding:11px 15px;border-radius:11px;font-weight:800}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#b9dfd2,#e9e1bd);z-index:5;color:#174633;font-weight:800}
+@media(min-width:700px){.panel{left:50%;right:auto;transform:translateX(-50%);width:min(720px,calc(100% - 24px));justify-content:center}.hint{top:82px}.topbar{left:18px;right:18px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="loading">IJAN CITY BUILDER · MEMBINA BANDAR MALAYSIA…</div>
+<div class="topbar">
+ <div class="brand"><strong>IJAN CITY BUILDER</strong><small>MALAYSIA EDITION · KAMPUNG BANDAR</small></div>
+ <div class="stats"><span>🪙 <b id="money">12,500</b></span><span>👨‍👩‍👧 <b id="people">128</b></span><span>⭐ <b id="level">1</b></span></div>
+</div>
+<div class="hint" id="hint">Seret untuk pusing kamera · Cubit untuk zum</div>\n<div class="toast" id="toast"></div>
+<div class="actionbar">
+ <button class="round" id="zoomIn" aria-label="Zum masuk">＋</button>
+ <button class="round" id="zoomOut" aria-label="Zum keluar">－</button>
+ <button class="round" id="rotate" aria-label="Putar kamera">⟳</button>
+ <button class="round" id="info" aria-label="Info">i</button>
+</div>
+<div class="panel" id="tools">
+ <button class="tool active" data-tool="select"><span class="ico">👆</span>Pilih</button>
+ <button class="tool" data-tool="road"><span class="ico">🛣️</span>Jalan</button>
+ <button class="tool" data-tool="house"><span class="ico">🏡</span>Rumah</button>
+ <button class="tool" data-tool="wood"><span class="ico">🛖</span>Rumah Kayu</button>
+ <button class="tool" data-tool="mosque"><span class="ico">🕌</span>Masjid</button>
+ <button class="tool" data-tool="shop"><span class="ico">🏪</span>Kedai</button>
+ <button class="tool" data-tool="tree"><span class="ico">🌴</span>Pokok</button>
+ <button class="tool" data-tool="park"><span class="ico">🌳</span>Taman</button>
+ <button class="tool" data-tool="delete"><span class="ico">🗑️</span>Padam</button>
+</div>
+<div class="modal" id="modal"><div class="modalbox"><h2>IJAN CITY BUILDER</h2><p>Selamat datang ke bandar kecil Malaysia! Bina kejiranan dengan rumah kampung kayu, masjid berkubah, kedai, jalan, taman tropika dan sungai. Pilih alat di bawah, kemudian sentuh kawasan tanah untuk membina. Seret ruang kosong untuk pusing kamera dan gunakan butang +/− untuk zum.</p><p><b>Nota:</b> Ini prototaip web 3D. Simpanan bandar menggunakan storan pelayar pada peranti ini.</p><button id="closeModal">Teruskan bermain</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const mount=document.getElementById('game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xb9d9ca); scene.fog=new THREE.Fog(0xb9d9ca,45,95);
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,180);
+camera.position.set(24,27,30);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+mount.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,0,0); controls.enableDamping=true; controls.dampingFactor=.07; controls.maxPolarAngle=Math.PI*.46; controls.minDistance=15; controls.maxDistance=58; controls.enablePan=true; controls.panSpeed=.7;
+scene.add(new THREE.HemisphereLight(0xe8f7ff,0x78916b,2.1));
+const sun=new THREE.DirectionalLight(0xfff0cf,3.0); sun.position.set(-18,30,15); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35; scene.add(sun);
+const mat=(color,rough=.85)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const mats={grass:mat(0x7dbb78),grass2:mat(0x91c77f),road:mat(0x555e5e),line:mat(0xf4e6b9),wood:mat(0x9b6036),wood2:mat(0x70452d),cream:mat(0xf2dfb4),white:mat(0xf5f1df),red:mat(0xb95743),blue:mat(0x6c9ca0),roof:mat(0x7c4337),roof2:mat(0x426b55),leaf:mat(0x34784c),leaf2:mat(0x559454),trunk:mat(0x795035),water: new THREE.MeshStandardMaterial({color:0x4dabc1,roughness:.22,metalness:.08}),gold:mat(0xd5ae56),dark:mat(0x344a3c)};
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(64,64),mats.grass);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const gridGroup=new THREE.Group();scene.add(gridGroup);
+const deco=new THREE.Group();scene.add(deco);const buildings=new THREE.Group();scene.add(buildings);
+const roadGroup=new THREE.Group();scene.add(roadGroup);
+const pickables=[];
+function box(parent,x,y,z,w,h,d,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y+h/2,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m}
+function cylinder(parent,x,y,z,r1,r2,h,material,seg=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);m.position.set(x,y+h/2,z);m.castShadow=true;parent.add(m);return m}
+function cone(parent,x,y,z,r,h,material,seg=8){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),material);m.position.set(x,y+h/2,z);m.castShadow=true;parent.add(m);return m}
+function tree(x,z,scale=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);cylinder(g,0,0,0,.18,.23,1.45,mats.trunk,8);for(let i=0;i<3;i++){let c=new THREE.Mesh(new THREE.SphereGeometry(.85-i*.12,10,8),i%2?mats.leaf:mats.leaf2);c.position.set((i-1)*.28,1.65+i*.38,0);c.scale.set(1,.8,1);c.castShadow=true;g.add(c)}deco.add(g);return g}
+function palm(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);cylinder(g,0,0,0,.12,.18,2.6,mats.trunk,8);for(let i=0;i<7;i++){let a=i*Math.PI*2/7;let leaf=new THREE.Mesh(new THREE.ConeGeometry(.22,2.0,5),mats.leaf);leaf.position.set(Math.cos(a)*.72,2.55,Math.sin(a)*.72);leaf.rotation.z=-Math.cos(a)*.9;leaf.rotation.x=Math.sin(a)*.9;leaf.castShadow=true;g.add(leaf)}deco.add(g)}
+function makeHouse(x,z,type='modern'){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const isWood=type==='wood', isShop=type==='shop';
+ const baseMat=isWood?mats.wood:(isShop?mats.cream:mats.white);
+ box(g,0,.08,0,isWood?3.5:3.8,isWood?1.75:2.45,isWood?2.8:3.2,baseMat);
+ if(isWood){for(let i=0;i<7;i++)box(g,-1.55+i*.52,.18,1.43,.045,1.5,.04,mats.wood2,false);box(g,0,.02,0,3.9,.18,3.15,mats.wood2,false)}
+ // pitched roof two sloping panels
+ const roofMat=isWood?mats.roof:(isShop?mats.red:mats.roof2);
+ const roofA=new THREE.Mesh(new THREE.BoxGeometry(2.15,.18,3.55),roofMat);roofA.position.set(-.72,2.15,0);roofA.rotation.z=-.48;roofA.castShadow=true;g.add(roofA);
+ const roofB=new THREE.Mesh(new THREE.BoxGeometry(2.15,.18,3.55),roofMat);roofB.position.set(.72,2.15,0);roofB.rotation.z=.48;roofB.castShadow=true;g.add(roofB);
+ // front porch and pillars
+ if(isWood){box(g,0,.08,2.0,4.1,.16,1.15,mats.wood2);for(let xx of [-1.7,1.7])box(g,xx,.16,2.35,.12,1.55,.12,mats.cream,false)}
+ // windows
+ for(let xx of [-1.05,1.05]){box(g,xx,1.0,1.63,.62,.58,.07,mats.blue,false);box(g,xx,1.0,1.68,.07,.66,.04,mats.white,false)}
+ box(g,0,.08,1.65,.62,1.25,.08,isWood?mats.wood2:mats.wood,false);
+ if(isShop){box(g,0,2.05,1.65,3.7,.32,.18,mats.red,false);box(g,0,2.08,1.78,1.7,.22,.04,mats.white,false)}
+ if(type==='modern'){box(g,0,2.8,0,1.1,.25,1.1,mats.cream,false)}
+ buildings.add(g);pickables.push(g);return g;
+}
+function makeMosque(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ box(g,0,.08,0,5.2,2.8,4.5,mats.cream);
+ // base plinth
+ box(g,0,.02,0,5.6,.18,4.9,mats.white,false);
+ // green roof edges and dome
+ const roof=new THREE.Mesh(new THREE.CylinderGeometry(0,3.0,1.0,4),mats.roof2);roof.position.set(0,3.25,0);roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+ cylinder(g,0,3.7,0,1.05,.95,.32,mats.gold,24);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(1.05,20,12,0,Math.PI*2,0,Math.PI/2),mat(0x4f9872,.45));dome.position.set(0,4.0,0);dome.scale.y=.82;dome.castShadow=true;g.add(dome);
+ cylinder(g,0,4.85,0,.055,.055,.65,mats.gold,10);const cres=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,8,20,Math.PI*1.55),mats.gold);cres.position.set(0,5.2,0);cres.rotation.y=Math.PI/2;g.add(cres);
+ // minarets
+ for(const xx of [-2.0,2.0]){cylinder(g,xx,0,-1.55,.25,.34,3.7,mats.white,12);cylinder(g,xx,3.1,-1.55,.38,.38,.18,mats.gold,12);cone(g,xx,3.28,-1.55,.36,.8,mats.roof2,8);cylinder(g,xx,4.05,-1.55,.035,.035,.35,mats.gold,8)}
+ // arched doorway visual
+ box(g,0,.1,2.27,1.05,1.9,.06,mats.wood2,false);box(g,0,.1,2.31,.76,1.55,.04,mats.gold,false);
+ buildings.add(g);pickables.push(g);return g;
+}
+function makeRoad(x,z,orientation='h',length=6){
+ const w=orientation==='h'?length:4.4,d=orientation==='h'?4.4:length;
+ const r=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),mats.road);r.position.set(x,.06,z);r.receiveShadow=true;roadGroup.add(r);pickables.push(r);
+ // dashed centre markings
+ if(orientation==='h'){for(let i=-length/2+1;i<length/2;i+=2.2)box(roadGroup,x+i,.13,z,.9,.025,.10,mats.line,false)}
+ else{for(let i=-length/2+1;i<length/2;i+=2.2)box(roadGroup,x,.13,z+i,.10,.025,.9,mats.line,false)}
+}
+function makePark(x,z){const g=new THREE.Group();g.position.set(x,0,z);const pad=new THREE.Mesh(new THREE.CylinderGeometry(2.25,2.25,.16,24),mat(0x9acb83));pad.position.y=.08;g.add(pad);tree(0,0,.7); // decorative local tree
+ const bench=box(g,0,.2,.9,1.1,.16,.35,mats.wood2);buildings.add(g);pickables.push(g)}
+// river ribbon
+const river=new THREE.Mesh(new THREE.PlaneGeometry(13,64),mats.water);river.rotation.x=-Math.PI/2;river.position.set(-23,.035,0);scene.add(river);
+const bankMat=mat(0xc5b58a);for(let x of [-30,-16]){const b=new THREE.Mesh(new THREE.BoxGeometry(.7,.18,64),bankMat);b.position.set(x,.05,0);scene.add(b)}
+// initial roads and town layout
+makeRoad(0,0,'h',48);makeRoad(0,10,'h',38);makeRoad(0,-10,'h',38);makeRoad(-8,0,'v',24);makeRoad(10,0,'v',24);
+makeMosque(3,-16);makeHouse(-14,-15,'wood');makeHouse(-14,15,'wood');makeHouse(-3,15,'modern');makeHouse(15,15,'shop');makeHouse(15,-15,'modern');
+for(let i=0;i<16;i++){let x=-19+(i%4)*11,z=-23+Math.floor(i/4)*15;if(Math.abs(x+23)>5)palm(x,z,.7+Math.random()*.35)}
+for(let i=0;i<12;i++){let x=-18+(i%4)*11,z=-26+Math.floor(i/4)*18;tree(x,z,.7+Math.random()*.35)}
+// bridge across river
+const bridge=box(deco,-23,.25,0,7,.35,3.5,mats.wood2);for(let xx of [-26,-20])box(deco,xx,.6,0,.16,.65,3.5,mats.wood,false);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let active='select',money=12500,pop=128;
+function toast(t){const el=document.getElementById('toast');if(!el)return;el.textContent=t;el.style.opacity=1;setTimeout(()=>el.style.opacity=0,1600)}
+function updateStats(){document.getElementById('money').textContent=money.toLocaleString('en-US');document.getElementById('people').textContent=pop}
+function setTool(t){active=t;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));document.getElementById('hint').textContent=t==='select'?'Sentuh objek untuk memilih · Seret ruang kosong untuk pusing':t==='delete'?'Sentuh objek yang hendak dipadam':'Sentuh kawasan tanah untuk bina: '+t}
+document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
+function snap(v){return Math.round(v/2)*2}
+function onTap(e){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);
+ const hits=raycaster.intersectObjects([...buildings.children,...roadGroup.children],true);
+ if(active==='select'){if(hits.length)toast('Objek bandar dipilih');return}
+ if(active==='delete'){if(hits.length){let o=hits[0].object;while(o.parent&&o.parent!==buildings&&o.parent!==roadGroup)o=o.parent;if(o.parent)o.parent.remove(o);money+=100;updateStats();toast('Objek dipadam')}return}
+ const groundHit=raycaster.intersectObject(ground);if(!groundHit.length)return;const p=groundHit[0].point,x=snap(p.x),z=snap(p.z);
+ if(active==='road'){makeRoad(x,z,'h',6);money-=100}
+ if(active==='house'){makeHouse(x,z,'modern');money-=500}
+ if(active==='wood'){makeHouse(x,z,'wood');money-=450}
+ if(active==='mosque'){makeMosque(x,z);money-=1200}
+ if(active==='shop'){makeHouse(x,z,'shop');money-=650}
+ if(active==='tree'){tree(x,z,1);money-=50}
+ if(active==='park'){makePark(x,z);money-=250}
+ pop+=active==='house'||active==='wood'?4:active==='shop'?2:0;updateStats();toast('Berjaya dibina!');saveGame();
+}
+let downX=0,downY=0,moved=false;renderer.domElement.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;moved=false});renderer.domElement.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-downX,e.clientY-downY)>8)moved=true});renderer.domElement.addEventListener('pointerup',e=>{if(!moved)onTap(e)});
+document.getElementById('zoomIn').onclick=()=>{camera.position.multiplyScalar(.88);controls.update()};
+document.getElementById('zoomOut').onclick=()=>{camera.position.multiplyScalar(1.12);controls.update()};
+document.getElementById('rotate').onclick=()=>{const v=camera.position.clone().sub(controls.target);v.applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI/4);camera.position.copy(controls.target.clone().add(v));controls.update()};
+document.getElementById('info').onclick=()=>document.getElementById('modal').classList.add('show');
+document.getElementById('closeModal').onclick=()=>document.getElementById('modal').classList.remove('show');
+function saveGame(){try{localStorage.setItem('ijanCityMalaysia_v1',JSON.stringify({money,pop,buildings:buildings.children.length,roads:roadGroup.children.length}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('ijanCityMalaysia_v1')||'null');if(s){money=s.money??money;pop=s.pop??pop;updateStats()}}catch(e){}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))}
+addEventListener('resize',resize);
+document.getElementById('loading').style.display='none';
+if(!sessionStorage.getItem('ijanIntroSeen')){document.getElementById('modal').classList.add('show');sessionStorage.setItem('ijanIntroSeen','1')}
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body>
+</html>
