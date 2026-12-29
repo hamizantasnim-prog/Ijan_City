@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v9</div>
+<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v10</div>
 <div class="topbar">
  <div class="brand"><strong>IJAN CITY BUILDER</strong><small>EDISI MAINAN MALAYSIA · v9</small></div>
  <div class="stats"><span>🪙 <b id="money">12,500</b></span><span>👨‍👩‍👧 <b id="people">128</b></span><span>⭐ <b>1</b></span></div>
@@ -62,6 +62,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 
+import { Sky } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Sky.js';
+import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
+import { AfterimagePass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/AfterimagePass.js';
+import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/GLTFExporter.js';
@@ -194,7 +199,7 @@ function makeTank(x,z){const g=G(x,z);B(g,0,0,0,4.6,.15,4.6,M.concrete);
  for(let i=0;i<8;i++){const a=i*Math.PI/4;B(g,Math.cos(a)*1.7,0,Math.sin(a)*1.7,.22,6.2,.22,M.white)}
  for(let y=1.4;y<6;y+=1.4){const t=new THREE.Mesh(new THREE.TorusGeometry(1.7,.09,6,8),M.white);t.rotation.x=Math.PI/2;t.position.y=y;g.add(t)}
  addCylinder(g,0,6.1,0,2.2,2.2,.3,M.white,32);addCylinder(g,0,6.4,0,2,2,1.5,mat(0x1c2533,.3),32);addCylinder(g,0,7.9,0,.3,2,.35,C.d,32);return g}
-function makeMarket(x,z){const g=G(x,z);B(g,0,0,0,9,.08,6,M.road);
+function makeMarket(x,z){const g=G(x,z);g.userData.market=true;B(g,0,0,0,9,.08,6,M.road);
  for(const s of [-1,1])for(let i=0;i<4;i++){const xx=-3.2+i*2.15,c=[C.b,C.b,C.r,C.g][(i+s+1)%4];for(const a of [-.8,.8])for(const b of [-.6,.6])B(g,xx+a,0,s*1.9+b,.07,1.7,.07,M.metal);
   addCylinder(g,xx,1.65,s*1.9,.05,1.35,.6,c,4).rotation.y=Math.PI/4;B(g,xx,.1,s*1.9,1.5,.65,.8,C.br);for(let k=0;k<3;k++){addSphere(g,xx-.5+k*.5,.85,s*1.9,.16,.14,.16,[C.y,C.o,C.r][k]);addSphere(g,xx-.5+k*.5,1.55,s*1.1,.08,.08,.08,glow)}}return g}
 function makeStadium(x,z){const g=G(x,z);B(g,0,0,0,16,.12,13,C.pa);
@@ -485,11 +490,57 @@ controls.enablePan=true;controls.screenSpacePanning=false;controls.enableRotate=
 controls.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE};
 controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};
 controls.addEventListener('change',()=>{const t=controls.target,x=THREE.MathUtils.clamp(t.x,-60,55),z=THREE.MathUtils.clamp(t.z,-55,55);camera.position.x+=x-t.x;camera.position.z+=z-t.z;t.x=x;t.z=z});
+// ===== 1. geometri prosedur: bukit dan rumput =====
+const noise=(x,y)=>{const h=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5;return n-Math.floor(n)},i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v};
+const hillGeo=new THREE.RingGeometry(100,230,96,16);hillGeo.rotateX(-Math.PI/2);
+{const p=hillGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),k=Math.min(1,(Math.hypot(x,z)-100)/45);p.setY(i,k*(noise(x*.03,z*.03)*16+noise(x*.09,z*.09)*5)-.1)}hillGeo.computeVertexNormals()}
+const hills=new THREE.Mesh(hillGeo,new THREE.MeshStandardMaterial({color:0x55764a,roughness:1,flatShading:true}));hills.position.x=-10;scene.add(hills);
+const tufts=new THREE.InstancedMesh(new THREE.ConeGeometry(.07,.14,4),new THREE.MeshStandardMaterial({color:0x6f9a4c,roughness:1}),2500);
+{const o=new THREE.Object3D();for(let i=0;i<2500;i++){let x=-22+Math.random()*85;o.position.set(x,.07,-63+Math.random()*126);o.rotation.y=Math.random()*6;o.scale.setScalar(.6+Math.random()*.8);o.updateMatrix();tufts.setMatrixAt(i,o.matrix)}}scene.add(tufts);
+// ===== 2. tekstur PBR: warna, normal, kekasaran =====
+function pbr(freq,bump,tone){const N=128,make=fn=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=(j*N+i)*4,[r,g,b]=fn(i,j);im.data[k]=r;im.data[k+1]=g;im.data[k+2]=b;im.data[k+3]=255}x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+ const h=(i,j)=>noise((i%N)*freq,(j%N)*freq)*.7+noise((i%N)*freq*4,(j%N)*freq*4)*.3;
+ const map=make((i,j)=>{const v=255*(1-tone+h(i,j)*tone);return[v,v,v]});map.colorSpace=THREE.SRGBColorSpace;
+ return{map,normalMap:make((i,j)=>[128+(h(i,j)-h(i+1,j))*bump,128+(h(i,j)-h(i,j+1))*bump,255]),roughnessMap:make((i,j)=>{const v=190+h(i,j)*65;return[v,v,v]})}}
+const tex={road:pbr(.25,500,.3),grass:pbr(.09,300,.35),concrete:pbr(.12,250,.18),wall:pbr(.3,160,.1)};
+const skin=(m,t)=>{Object.assign(m,t,{roughness:1});m.needsUpdate=true};
+skin(M.road,tex.road);skin(M.concrete,tex.concrete);skin(M.plaster,tex.wall);skin(M.white,tex.wall);
+const groundTex={};for(const k in tex.grass){groundTex[k]=tex.grass[k].clone();groundTex[k].repeat.set(30,26)}
+ground.material=ground.material.clone();skin(ground.material,groundTex);
+function worldUV(m){const p=m.geometry.attributes.position,uv=[];for(let i=0;i<p.count;i++)uv.push(p.getX(i)/4,p.getZ(i)/4);m.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))}
+const ribbonMat=M.road.clone();ribbonMat.side=THREE.DoubleSide;
+way.children.forEach(m=>{if(m.isMesh&&!m.geometry.attributes.uv){worldUV(m);m.material=ribbonMat}});
+const tiled=new WeakSet();const tileRoads=()=>roads.children.forEach(g=>{if(!tiled.has(g)){g.children.forEach(worldUV);tiled.add(g)}});
+// ===== 3. taburan atmosfera =====
+const sky=new Sky();sky.scale.setScalar(450);scene.add(sky);
+const su=sky.material.uniforms;su.turbidity.value=4;su.rayleigh.value=1.6;su.mieCoefficient.value=.004;su.mieDirectionalG.value=.85;
+function skyTime(){const d=new Date(),h=d.getHours()+d.getMinutes()/60,e=night?-8:Math.max(4,Math.sin((h-7)/12*Math.PI)*55);
+ su.sunPosition.value.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-e),(h-7)/12*Math.PI+1.6);
+ scene.fog.color.set(night?0x0c1524:e<18?0xd9b49a:0xb9cbd3)}
+// ===== 4. partikel GPU (bergerak dalam shader) =====
+const uTime={value:0};
+function particles(n,spread,move,color,size,alpha){const g=new THREE.BufferGeometry(),a=new Float32Array(n*3);for(let i=0;i<n*3;i++)a[i]=Math.random();g.setAttribute('position',new THREE.BufferAttribute(a,3));
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime,c:{value:new THREE.Color(color)}},
+ vertexShader:`uniform float uTime;void main(){vec3 s=position,p;${move}vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=${size}*(60./-mv.z);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform vec3 c;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(c,${alpha}*(1.-d*2.));}`});
+ const pts=new THREE.Points(g,m);pts.frustumCulled=false;scene.add(pts);return pts}
+const rain=particles(4000,0,'p=vec3(-60.+s.x*125.,30.*fract(s.y-uTime*.6),-65.+s.z*130.);',0xcfe4ff,'3.5','.8');rain.visible=false;
+const flies=particles(500,0,'p=vec3(-22.+s.x*80.+sin(uTime+s.y*40.),.4+s.y*2.+sin(uTime*2.+s.x*30.)*.3,-55.+s.z*110.+cos(uTime+s.x*40.));',0xd8ff6a,'3.','1.');
+const smokes=[0,1,2].map(()=>particles(120,0,'float l=fract(s.y+uTime*.18);p=vec3((s.x-.5)*(1.+l*2.)+l,1.+l*4.,(s.z-.5)*(1.+l*2.));',0xdddddd,'(9.+s.x*9.)','.3'));
+// ===== 5. motion blur =====
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));
+composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
+const blur=new AfterimagePass(.6);composer.addPass(new RenderPass(scene,camera));composer.addPass(blur);composer.addPass(new OutputPass());
+addEventListener('resize',()=>composer.setSize(innerWidth,innerHeight));
+function toggle(icon,top,fn){const b=document.createElement('button');b.textContent=icon;b.style.cssText=`position:fixed;left:10px;top:${top}px;z-index:20;border:2px solid #fff;border-radius:50%;width:42px;height:42px;font-size:19px;background:#fff6e8`;b.onclick=()=>b.style.opacity=fn()?1:.5;document.body.appendChild(b);return b}
+toggle('🌧️',120,()=>rain.visible=!rain.visible).style.opacity=.5;toggle('💨',170,()=>blur.enabled=!blur.enabled);
+function effects(t){uTime.value=t;tileRoads();skyTime();flies.visible=!!night;
+ const m=buildings.children.filter(b=>b.userData.market);smokes.forEach((s,i)=>{s.visible=!!m[i];if(m[i])s.position.copy(m[i].position)});composer.render()}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);controls.update();
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;syncPeople();
  for(const w of walkers)walk(w,dt,t);traffic(dt,t);
- renderer.render(scene,camera)}
+ effects(t)}
 animate();
 </script>
 </body></html>
