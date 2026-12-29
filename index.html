@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v11</div>
+<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v12</div>
 <div class="topbar">
  <div class="brand"><strong>IJAN CITY BUILDER</strong><small>EDISI MAINAN MALAYSIA · v9</small></div>
  <div class="stats"><span>🪙 <b id="money">12,500</b></span><span>👨‍👩‍👧 <b id="people">128</b></span><span>⭐ <b>1</b></span></div>
@@ -66,15 +66,14 @@ import { Sky } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/obj
 import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
-import { AfterimagePass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/AfterimagePass.js';
 import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/GLTFExporter.js';
 function RB(w,h,d){return new RoundedBoxGeometry(w,h,d,2,Math.min(.22,Math.min(w,h,d)*.45))}
 const mount=document.getElementById('game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9cbd3);scene.fog=new THREE.Fog(0xb9cbd3,110,260);
-const camera=new THREE.PerspectiveCamera(39,innerWidth/innerHeight,.1,500);camera.position.set(27,30,34);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9cbd3);scene.fog=new THREE.Fog(0xb9cbd3,320,760);
+const camera=new THREE.PerspectiveCamera(14,innerWidth/innerHeight,1,1500);camera.position.set(88,88,88);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -278,7 +277,7 @@ function tap(e){const r=renderer.domElement.getBoundingClientRect();pt.x=((e.cli
 let sx=0,sy=0,moved=false;renderer.domElement.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;moved=false});renderer.domElement.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>7)moved=true});renderer.domElement.addEventListener('pointerup',e=>{if(!moved&&e.pointerType!=='touch' || (!moved&&active!=='select'&&e.pointerType==='touch'))tap(e)});
 document.getElementById('zoomIn').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(.86).add(controls.target);controls.update()};
 document.getElementById('zoomOut').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(1.16).add(controls.target);controls.update()};
-document.getElementById('homeView').onclick=()=>{camera.position.set(27,30,34);controls.target.set(0,0,0);controls.update()};
+document.getElementById('homeView').onclick=()=>{camera.position.set(88,88,88);controls.target.set(0,0,0);controls.update()};
 document.getElementById('info').onclick=()=>document.getElementById('modal').classList.add('show');
 document.getElementById('closeModal').onclick=()=>document.getElementById('modal').classList.remove('show');
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
@@ -394,7 +393,7 @@ el.addEventListener('pointerdown',e=>{clearTimeout(hold);if(!e.isPrimary)return;
  drag={o,old:o.position.clone(),dx:o.position.x-f[0].point.x,dz:o.position.z-f[0].point.z,bad:false,used:false};controls.enabled=false;moved=true;navigator.vibrate?.(30);o.position.y+=.4},450)});
 el.addEventListener('pointermove',e=>{if(!drag){if(Math.hypot(e.clientX-sx,e.clientY-sy)>8)clearTimeout(hold);return}
  aim(e);const f=ray.intersectObject(ground);if(!f.length||(!drag.used&&Math.hypot(e.clientX-sx,e.clientY-sy)<8))return;drag.used=true;
- const o=drag.o,p=f[0].point;o.position.x=Math.round((p.x+drag.dx)*2)/2;o.position.z=Math.round((p.z+drag.dz)*2)/2;
+ const o=drag.o,p=f[0].point;o.position.x=snap(p.x+drag.dx);o.position.z=snap(p.z+drag.dz);
  drag.bad=clash(null,o,o.parent!==roads);paint(o,drag.bad)});
 function drop(e){clearTimeout(hold);if(!drag)return;const {o,old,bad,used}=drag;drag=null;controls.enabled=true;paint(o,false);o.position.y=old.y;
  if(bad||e.type==='pointercancel'){o.position.copy(old);if(bad)toast('Tak boleh letak situ')}else if(!used){picked=o;menu.style.display='flex'}refresh()}
@@ -443,12 +442,12 @@ function junctions(){nodes=[];lamps.length=0;signals.clear();const list=roads.ch
  list.forEach((a,i)=>list.slice(i+1).forEach(b=>{const ax=a.c,az=-a.s,bx=b.c,bz=-b.s,cr=ax*bz-az*bx;if(Math.abs(cr)<.5)return;
   const dx=b.x-a.x,dz=b.z-a.z,t=(dx*bz-dz*bx)/cr,u=(dx*az-dz*ax)/cr;if(Math.abs(t)>a.L/2+2.2||Math.abs(u)>b.L/2+2.2)return;
   const x=a.x+ax*t,z=a.z+az*t;if(done.some(d=>Math.hypot(d[0]-x,d[1]-z)<5))return;done.push([x,z]);nodes.push({x,z,roads:[[a.g,t],[b.g,u]]});
-  const k=2.5/Math.abs(cr),l=makeLight(x+(ax+bx)*k,z+(az+bz)*k);l.userData.jx=x;l.userData.jz=z}))}
+  const k=2.5/Math.abs(cr);const va=Math.abs(az)>Math.abs(ax);for(const e of [1,-1]){const l=makeLight(x+(ax+bx)*k*e,z+(az+bz)*k*e);l.userData.jx=x;l.userData.jz=z;l.userData.v=e>0?va:!va}}))}
 // tarik jari untuk bina jalan
 let line=null;
 const ghostMat=new THREE.MeshBasicMaterial({color:0x444444,transparent:true,opacity:.6}),ghost=new THREE.Mesh(new THREE.BoxGeometry(1,.2,4),ghostMat);ghost.visible=false;scene.add(ghost);
 function groundAt(e){aim(e);const f=ray.intersectObject(ground);return f.length?f[0].point:null}
-function snapRoad(p){if(p.x<-18&&Math.abs(p.z)<10)return{x:-25,z:0,anchor:true};if(p.x<-25)p={x:-25,z:p.z};let best=null,d=3;for(const g of roads.children){const r=seg(g),t=THREE.MathUtils.clamp((p.x-r.x)*r.c-(p.z-r.z)*r.s,-r.L/2,r.L/2),x=r.x+r.c*t,z=r.z-r.s*t,n=Math.hypot(p.x-x,p.z-z);if(n<d){d=n;best={x,z}}}return best||{x:p.x,z:p.z}}
+function snapRoad(p){if(p.x<-18&&Math.abs(p.z)<10)return{x:-25,z:0,anchor:true};if(p.x<-25)p={x:-25,z:p.z};let best=null,d=3;for(const g of roads.children){const r=seg(g),t=THREE.MathUtils.clamp((p.x-r.x)*r.c-(p.z-r.z)*r.s,-r.L/2,r.L/2),x=r.x+r.c*t,z=r.z-r.s*t,n=Math.hypot(p.x-x,p.z-z);if(n<d){d=n;best={x,z}}}return best||{x:snap(p.x),z:snap(p.z)}}
 function draft(a,b){if(b.anchor&&!a.anchor)[a,b]=[b,a];if(a.anchor)b={x:Math.max(b.x,a.x),z:a.z};b=Math.abs(b.x-a.x)>=Math.abs(b.z-a.z)?{x:b.x,z:a.z}:{x:a.x,z:b.z};const dx=b.x-a.x,dz=b.z-a.z,g=new THREE.Group();g.position.set((a.x+b.x)/2,0,(a.z+b.z)/2);g.rotation.y=Math.atan2(-dz,dx);g.userData.len=Math.hypot(dx,dz);return g}
 function cancelLine(){line=null;ghost.visible=false}
 el.addEventListener('pointerdown',e=>{if(!e.isPrimary)return cancelLine();if(active!=='road')return;const p=groundAt(e);if(p)line={a:snapRoad(p),d:null}});
@@ -468,9 +467,6 @@ const back=c=>new THREE.CubicBezierCurve3(c.v3,c.v2,c.v1,c.v0);
 const enter=route([V(-47.6,-62),V(-46.5,-36)],[ramp(-1)],[V(-34,-.95),V(22,-.95)]);
 const leave=route([V(22,.95),V(-34,.95)],[back(ramp(1))],[V(-46.5,36),V(-47.6,62)]);
 const riders=[[enter,0,makeAxia()],[enter,.5,makeAxia('teksi')],[leave,.25,makeAxia('polis')],[leave,.75,makeAxia()]].map(([path,u,o])=>({path,u,o,len:path.getLength()}));
-function ride(dt){for(const r of riders){let p=r.path.getPointAt(r.u),d=r.path.getTangentAt(r.u);
- const red=lamps.length&&lamps[0].userData.stop&&lamps.some(l=>{const ahead=(l.userData.jx-p.x)*Math.sign(d.x);return Math.abs(l.userData.jz-p.z)<2&&ahead>3&&ahead<4});
- if(!red)r.u=(r.u+dt*5/r.len)%1;p=r.path.getPointAt(r.u);d=r.path.getTangentAt(r.u);r.o.position.copy(p);r.o.rotation.y=Math.atan2(-d.z,d.x);r.o.visible=p.x<-25||onRoad(p.x,p.z)}}
 function clearTown(){if(!confirm('Kosongkan bandar? Tanah, sungai dan highway kekal.'))return;
  for(const g of [buildings,nature,roads])g.clear();walkers.forEach(w=>scene.remove(w.o));walkers.length=0;pop=0;stats();save();refresh();toast('Bandar dah kosong')}
 for(let i=cars.length;i--;)if(cars[i].z===0){scene.remove(cars[i].o);cars.splice(i,1)}
@@ -482,9 +478,6 @@ controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE
 controls.addEventListener('change',()=>{const t=controls.target,x=THREE.MathUtils.clamp(t.x,-60,55),z=THREE.MathUtils.clamp(t.z,-55,55);camera.position.x+=x-t.x;camera.position.z+=z-t.z;t.x=x;t.z=z});
 // ===== 1. geometri prosedur: bukit dan rumput =====
 const noise=(x,y)=>{const h=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5;return n-Math.floor(n)},i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v};
-const hillGeo=new THREE.RingGeometry(100,230,96,16);hillGeo.rotateX(-Math.PI/2);
-{const p=hillGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),k=Math.min(1,(Math.hypot(x,z)-100)/45);p.setY(i,k*(noise(x*.03,z*.03)*16+noise(x*.09,z*.09)*5)-.1)}hillGeo.computeVertexNormals()}
-const hills=new THREE.Mesh(hillGeo,new THREE.MeshStandardMaterial({color:0x55764a,roughness:1,flatShading:true}));hills.position.x=-10;scene.add(hills);
 const tufts=new THREE.InstancedMesh(new THREE.ConeGeometry(.07,.14,4),new THREE.MeshStandardMaterial({color:0x6f9a4c,roughness:1}),2500);
 {const o=new THREE.Object3D();for(let i=0;i<2500;i++){let x=-22+Math.random()*85;o.position.set(x,.07,-63+Math.random()*126);o.rotation.y=Math.random()*6;o.scale.setScalar(.6+Math.random()*.8);o.updateMatrix();tufts.setMatrixAt(i,o.matrix)}}scene.add(tufts);
 // ===== 2. tekstur PBR: warna, normal, kekasaran =====
@@ -519,20 +512,20 @@ const smokes=[0,1,2].map(()=>particles(120,0,'float l=fract(s.y+uTime*.18);p=vec
 // ===== 5. motion blur =====
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));
 composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
-const blur=new AfterimagePass(.6);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.9,.5,.85);composer.addPass(bloom);composer.addPass(blur);composer.addPass(new OutputPass());
+composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.9,.5,.85);composer.addPass(bloom);composer.addPass(new OutputPass());
 addEventListener('resize',()=>composer.setSize(innerWidth,innerHeight));
 function toggle(icon,top,fn){const b=document.createElement('button');b.textContent=icon;b.style.cssText=`position:fixed;left:10px;top:${top}px;z-index:20;border:2px solid #fff;border-radius:50%;width:42px;height:42px;font-size:19px;background:#fff6e8`;b.onclick=()=>b.style.opacity=fn()?1:.5;document.body.appendChild(b);return b}
-toggle('🌧️',120,()=>rain.visible=!rain.visible).style.opacity=.5;toggle('💨',170,()=>blur.enabled=!blur.enabled);
+toggle('🌧️',120,()=>rain.visible=!rain.visible).style.opacity=.5;
 function effects(t){uTime.value=t;tileRoads();skyTime();bloom.enabled=!!night;
- const m=buildings.children.filter(b=>b.userData.market);smokes.forEach((s,i)=>{s.visible=!!m[i];if(m[i])s.position.copy(m[i].position)});composer.render()}
+ const m=buildings.children.filter(b=>b.userData.market);smokes.forEach((s,i)=>{s.visible=!!m[i];if(m[i])s.position.copy(m[i].position)});night?composer.render():renderer.render(scene,camera)}
 // ===== instancing =====
 const done2=new WeakSet();
 function instance(o){if(done2.has(o))return;done2.add(o);const m=new Map();
  for(const c of [...o.children]){if(!c.isMesh||c.isInstancedMesh)continue;const q=c.geometry;q.computeBoundingBox();const k=[c.material.uuid,q.type,q.attributes.position.count,...q.boundingBox.min.toArray(),...q.boundingBox.max.toArray()].join();(m.get(k)||m.set(k,[]).get(k)).push(c)}
  for(const l of m.values()){if(l.length<3)continue;const im=new THREE.InstancedMesh(l[0].geometry,l[0].material,l.length);l.forEach((c,i)=>{c.updateMatrix();im.setMatrixAt(i,c.matrix);o.remove(c)});im.castShadow=l[0].castShadow;im.receiveShadow=l[0].receiveShadow;o.add(im)}}
 // ===== LOD: perincian kecil disorok bila jauh =====
-let tick=0;function lod(){if(tick++%15)return;for(const o of [...buildings.children,...nature.children]){const far=camera.position.distanceTo(o.position)>75;o.children.forEach(c=>{if(!c.isMesh||c.isInstancedMesh)return;const q=c.geometry;q.boundingSphere||q.computeBoundingSphere();if(q.boundingSphere.radius<.45)c.visible=!far})}
- for(const w of walkers)w.near=camera.position.distanceTo(w.o.position)<110}
+let tick=0;function lod(){if(tick++%15)return;for(const o of [...buildings.children,...nature.children]){const far=camera.position.distanceTo(o.position)>216;o.children.forEach(c=>{if(!c.isMesh||c.isInstancedMesh)return;const q=c.geometry;q.boundingSphere||q.computeBoundingSphere();if(q.boundingSphere.radius<.45)c.visible=!far})}
+ for(const w of walkers)w.near=camera.position.distanceTo(w.o.position)<317}
 // ===== A* =====
 const X0=-24,Z0=-58,W=79,H=117;let grid=null;
 function buildGrid(){grid=new Uint8Array(W*H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=X0+i,z=Z0+j;grid[j*W+i]=inside(solid,x,z)?0:onRoad(x,z)?12:1}}
@@ -552,21 +545,34 @@ function walk(w,dt,t){const o=w.o,p=o.position,legs=o.userData.limbs;
  if(!n){if(w.home.parent===buildings&&w.home.userData.wood&&legs.length===4&&Math.random()<.5){w.sit=true;w.wait=7;o.position.copy(w.home.localToWorld(new THREE.Vector3(.2,.46,3.05)));o.rotation.set(0,w.home.rotation.y,0);legs.slice(0,2).forEach(l=>l.rotation.x=-1.45)}else{o.visible=false;w.wait=4+Math.random()*6}w.path=w.sit?w.path:null;return}
  const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz),step=dt*.9;if(d<=step){p.x=n.x;p.z=n.z;w.i++}else{p.x+=dx/d*step;p.z+=dz/d*step;o.rotation.y=Math.atan2(dx,dz)}
  p.y=.1+Math.abs(Math.sin(t*7+w.p))*.03;legs.forEach((l,i)=>l.rotation.x=Math.sin(t*7+w.p)*(i%2?.4:-.4))}
-// ===== simulasi traffic =====
+// ===== traffic: tak bertindih, simpang ikut giliran =====
 for(const c of cars)scene.remove(c.o);cars.length=0;
-for(let i=0;i<14;i++)cars.push({o:[()=>makeAxia(),()=>makeAxia('teksi'),()=>makeAxia(),()=>makeAxia('polis'),()=>makeTruck('ambulans')][i%5](),g:null});
-let phase=0;const green=v=>v?phase>=8&&phase<15:phase<7,isV=g=>Math.abs(Math.sin(g.rotation.y))>.5;
+for(let i=0;i<10;i++)cars.push({o:[()=>makeAxia(),()=>makeAxia('teksi'),()=>makeAxia(),()=>makeAxia('polis'),()=>makeTruck('ambulans')][i%5](),g:null});
+let phase=0;const green=v=>v?phase>=9&&phase<15:phase<6,amber=v=>v?phase>=15&&phase<16:phase>=6&&phase<7;
+const everyone=()=>[...cars,...riders].filter(c=>c.o.visible);
+// ada kereta di depan (atau di titik tu)?
+const blocked=(c,x,z,hx,hz,far=3)=>everyone().some(q=>{if(q===c)return false;const dx=q.o.position.x-x,dz=q.o.position.z-z,f=dx*hx+dz*hz;return f>.05&&f<far&&Math.abs(dx*hz-dz*hx)<1.15});
+const taken=(c,x,z)=>everyone().some(q=>q!==c&&Math.hypot(q.o.position.x-x,q.o.position.z-z)<2.6);
+function mayGo(c,hx,hz){const p=c.o.position,v=Math.abs(hz)>Math.abs(hx);if(blocked(c,p.x,p.z,hx,hz))return false;
+ for(const n of nodes){const rel=(n.x-p.x)*hx+(n.z-p.z)*hz,side=Math.abs((n.x-p.x)*hz-(n.z-p.z)*hx);if(side>1.7||rel<3||rel>4)continue;
+  if(!green(v))return false;n.in=(n.in||[]).filter(q=>q.c!==c&&q.c.o.visible&&Math.hypot(q.c.o.position.x-n.x,q.c.o.position.z-n.z)<4.2);
+  if(n.in.some(q=>q.hx*hx+q.hz*hz<.9))return false;n.in.push({c,hx,hz})}return true}
+function ride(dt){for(const r of riders){const p=r.path.getPointAt(r.u),d=r.path.getTangentAt(r.u),l=Math.hypot(d.x,d.z);
+ if(r.o.userData.set&&!mayGo(r,d.x/l,d.z/l)){if((r.stuck=(r.stuck||0)+dt)<25)continue}r.stuck=0;r.u=(r.u+dt*4/r.len)%1;const q=r.path.getPointAt(r.u),e=r.path.getTangentAt(r.u);
+ r.o.position.copy(q);r.o.rotation.y=Math.atan2(-e.z,e.x);r.o.visible=q.x<-25||onRoad(q.x,q.z);r.o.userData.set=true}}
+const spot=(g,s,dir)=>{const a=g.rotation.y,hx=Math.cos(a)*dir,hz=-Math.sin(a)*dir;return{x:g.position.x+Math.cos(a)*s+hz*.95,z:g.position.z-Math.sin(a)*s-hx*.95,hx,hz}};
+function put2(c){const p=spot(c.g,c.s,c.dir);c.o.position.set(p.x,.16,p.z);c.o.rotation.y=Math.atan2(-p.hz,p.hx);c.o.visible=true}
 function drive(dt){for(const c of cars){
- if(!c.g||c.g.parent!==roads){c.g=null;c.o.visible=false;const g=roads.children[Math.random()*roads.children.length|0];if(!g)continue;const L=g.userData.len,s=(Math.random()-.5)*L,dir=Math.random()<.5?1:-1;if(cars.some(q=>q.g===g&&q.dir===dir&&Math.abs(q.s-s)<3))continue;Object.assign(c,{g,s,dir,last:null})}
- const g=c.g,L=g.userData.len;let go=!cars.some(q=>q!==c&&q.g===g&&q.dir===c.dir&&(q.s-c.s)*c.dir>0&&(q.s-c.s)*c.dir<2.9),turn=null;
- for(const n of nodes){const r=n.roads.find(r=>r[0]===g);if(!r)continue;const ahead=(r[1]-c.s)*c.dir;
-  if(!green(isV(g))&&ahead>3&&ahead<3.6)go=false;if(c.last!==n&&Math.abs(ahead)<.3)turn=n}
- if(go)c.s+=c.dir*dt*3.5;
- if(turn){c.last=turn;const other=turn.roads.find(r=>r[0]!==g);if(other&&Math.random()<.4){c.g=other[0];c.s=other[1];c.dir=Math.random()<.5?1:-1}}
- if(Math.abs(c.s)>c.g.userData.len/2){c.s=Math.sign(c.s)*c.g.userData.len/2;c.dir*=-1;c.last=null}
- const a=c.g.rotation.y,hx=Math.cos(a)*c.dir,hz=-Math.sin(a)*c.dir;c.o.visible=true;c.o.position.set(c.g.position.x+Math.cos(a)*c.s+hz*.95,.16,c.g.position.z-Math.sin(a)*c.s-hx*.95);c.o.rotation.y=Math.atan2(-hz,hx)}}
-function traffic(dt,t){phase=t%16;clockLight();ride(dt);const on=green(false)?2:phase<8?1:0;if(lamps[0])lamps[0].userData.stop=on!==2;
- for(const l of lamps)l.userData.l.forEach((m,i)=>m.emissiveIntensity=i===on?1.6:0);drive(dt)}
+ if(!c.g||c.g.parent!==roads||c.stuck>25){c.g=null;c.stuck=0;c.o.visible=false;const g=roads.children[Math.random()*roads.children.length|0];if(!g)continue;const L=g.userData.len,s=(Math.random()-.5)*L,dir=Math.random()<.5?1:-1,p=spot(g,s,dir);if(taken(c,p.x,p.z)||nodes.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<4.5))continue;Object.assign(c,{g,s,dir,last:null});put2(c)}
+ const g=c.g,h=spot(g,c.s,c.dir);if(!mayGo(c,h.hx,h.hz)){c.stuck=(c.stuck||0)+dt;continue}
+ let s=c.s+c.dir*dt*3.5;const end=g.userData.len/2;
+ if(Math.abs(s)>end){const p=spot(g,c.s,-c.dir);if(taken(c,p.x,p.z)){c.stuck=(c.stuck||0)+dt;continue}c.dir*=-1;c.last=null;s=c.s}
+ c.s=s;c.stuck=0;
+ for(const n of nodes){const r=n.roads.find(r=>r[0]===g);if(!r||c.last===n||Math.abs(r[1]-c.s)>.3)continue;c.last=n;
+  const o=n.roads.find(r=>r[0]!==g);if(o&&Math.random()<.35){const dir=Math.random()<.5?1:-1,s2=o[1]+dir*1.5,p=spot(o[0],s2,dir);if(Math.abs(s2)<o[0].userData.len/2&&!taken(c,p.x,p.z)){c.g=o[0];c.s=s2;c.dir=dir;(n.in||[]).forEach(q=>{if(q.c===c){q.hx=p.hx;q.hz=p.hz}})}}}
+ put2(c)}}
+function traffic(dt,t){phase=t%18;clockLight();
+ for(const l of lamps){const v=!!l.userData.v,on=green(v)?2:amber(v)?1:0;l.userData.l.forEach((m,i)=>m.emissiveIntensity=i===on?1.6:0)}ride(dt);drive(dt)}
 // ===== auto save =====
 const KEY='ijanCityLayout',makers={shop:makeShop,house:makeTerrace,wood:makeWoodHouse,mosque:makeMosque,station:makeStation,park:makePark,mall:makeMall,school:makeSchool,tank:makeTank,market:makeMarket,stadium:makeStadium,palm:makePalm,durian:makeBroadleaf};
 const r2=n=>Math.round(n*100)/100;let lastSave='';
@@ -576,11 +582,14 @@ function loadTown(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)retu
 const prevRefresh=refresh;refresh=()=>{prevRefresh();[...buildings.children,...nature.children].forEach(instance);grid=null};
 loadTown();refresh();setInterval(saveTown,2000);addEventListener('pagehide',saveTown);document.addEventListener('visibilitychange',saveTown);
 function sim(dt){if(!grid)buildGrid();budget=2;lod()}
+// ===== grid =====
+const gridLines=new THREE.GridHelper(152,76,0xffffff,0xffffff);gridLines.material.transparent=true;gridLines.material.opacity=.28;gridLines.position.set(1,.19,1);gridLines.visible=false;scene.add(gridLines);
+controls.minPolarAngle=controls.maxPolarAngle=Math.acos(1/Math.sqrt(3));controls.minDistance=30;controls.maxDistance=430;controls.update();
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);controls.update();
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;syncPeople();
  sim(dt);for(const w of walkers)walk(w,dt,t);traffic(dt,t);highway(dt);
- effects(t)}
+ gridLines.visible=!!drag||!!moving||!!line||!["select","delete"].includes(active);effects(t)}
 animate();
 </script>
 </body></html>
