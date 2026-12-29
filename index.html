@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v10</div>
+<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v11</div>
 <div class="topbar">
  <div class="brand"><strong>IJAN CITY BUILDER</strong><small>EDISI MAINAN MALAYSIA · v9</small></div>
  <div class="stats"><span>🪙 <b id="money">12,500</b></span><span>👨‍👩‍👧 <b id="people">128</b></span><span>⭐ <b>1</b></span></div>
@@ -64,6 +64,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 
 import { Sky } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Sky.js';
 import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
 import { AfterimagePass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/AfterimagePass.js';
 import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js';
@@ -247,6 +248,8 @@ for(const x of [-36.7,-25.3]){const bank=new THREE.Mesh(RB(.75,.28,82),M.cream);
 // jambatan tar
 addBox(props,-31,0,0,12,.16,4,M.road);for(const zz of [-2.4,2.4])addBox(props,-31,0,zz,12,.12,.8,M.concrete);for(const zz of [-2.95,2.95]){addBox(props,-31,0,zz,12.4,.42,.3,M.concrete);for(let xx=-37;xx<=-25;xx+=2)addBox(props,xx,.4,zz,.14,.55,.14,M.concrete);addBox(props,-31,.92,zz,12.4,.12,.16,M.metal)}
 // paved local road layout
+var nodes=[];const tag=(f,k)=>(...a)=>{const o=f(...a);o.userData.make=[k,...a.slice(2)];return o};
+makeShop=tag(makeShop,'shop');makeTerrace=tag(makeTerrace,'house');makeWoodHouse=tag(makeWoodHouse,'wood');makeMosque=tag(makeMosque,'mosque');makeStation=tag(makeStation,'station');makePark=tag(makePark,'park');makeMall=tag(makeMall,'mall');makeSchool=tag(makeSchool,'school');makeTank=tag(makeTank,'tank');makeMarket=tag(makeMarket,'market');makeStadium=tag(makeStadium,'stadium');makePalm=tag(makePalm,'palm');makeBroadleaf=tag(makeBroadleaf,'durian');
 roadSegment(-1,0,'h',48);roadSegment(-1,12,'h',38);roadSegment(-1,-12,'h',38);roadSegment(-10,0,'v',24);roadSegment(12,0,'v',24);
 // Malay village and town blocks
 makeWoodHouse(-17,-20);makeWoodHouse(-17,19);makeWoodHouse(-5,19);
@@ -286,7 +289,7 @@ const rectOf=o=>new THREE.Box3().setFromObject(o);
 const hitXZ=(a,b)=>a.min.x<b.max.x&&a.max.x>b.min.x&&a.min.z<b.max.z&&a.max.z>b.min.z;
 const foot=o=>o.parent===nature?new THREE.Box3(new THREE.Vector3(o.position.x-1.2,0,o.position.z-1.2),new THREE.Vector3(o.position.x+1.2,5,o.position.z+1.2)):rectOf(o).expandByScalar(-.25);
 // jalan bebas: kiraan ikut garisan, bukan kotak
-const seg=g=>{const L=g.userData.len,c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);return{x:g.position.x,z:g.position.z,c,s,L}};
+const seg=g=>{const L=g.userData.len,c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);return{g,x:g.position.x,z:g.position.z,c,s,L}};
 function onRoad(x,z){return roads.children.some(g=>{const r=seg(g),dx=x-r.x,dz=z-r.z;return Math.abs(dx*r.c-dz*r.s)<r.L/2&&Math.abs(dx*r.s+dz*r.c)<2})}
 function boxes(o){if(o.parent!==roads&&!o.userData.len)return[foot(o)];const r=seg(o),out=[];
  for(let t=-r.L/2+1;t<=r.L/2-1;t+=1){const x=r.x+r.c*t,z=r.z-r.s*t;out.push(new THREE.Box3(new THREE.Vector3(x-1.9,0,z-1.9),new THREE.Vector3(x+1.9,5,z+1.9)))}return out}
@@ -433,26 +436,13 @@ function open(k){row.replaceChildren(...cats[k].map(t=>all[t]).filter(Boolean));
 for(const k in cats){const b=document.createElement('button');b.textContent=k;b.style.cssText='border:0;border-radius:10px;padding:6px 10px;font-size:11px;background:#fff6e8;color:#6b4636';b.onclick=()=>open(k);tabs.appendChild(b)}
 bar.style.display='block';bar.replaceChildren(tabs,row);open('Alat');
 // orang: jalan, duduk tangga, masuk rumah
-function walk(w,dt,t){const o=w.o,p=o.position,legs=o.userData.limbs;
- if(w.state==='sit'||w.state==='in'){if(w.home.parent!==buildings||(w.time-=dt)<0){if(w.state==='sit'&&Math.random()<.5&&w.home.parent===buildings){w.state='in';w.time=8;o.visible=false}else{w.state=null;o.visible=true;o.rotation.x=0;if(w.home.parent===buildings)w.home.localToWorld(p.set(0,.1,4.6));else spawnPoint(p);w.cool=20}}return}
- if(!canWalk(p.x,p.z))spawnPoint(p);w.cool=(w.cool??Math.random()*8)-dt;
- if(!w.state&&w.size===1&&w.cool<0){const h=buildings.children.find(h=>h.userData.wood&&h.position.distanceTo(p)<20&&!walkers.some(q=>q!==w&&q.home===h&&q.state));if(h){w.state='go';w.home=h;w.time=30}else w.cool=5}
- if(w.state==='go'){const g=w.home.localToWorld(new THREE.Vector3(0,.1,4.6));if(Math.hypot(g.x-p.x,g.z-p.z)<.7){if(legs.length<4){w.state='in';w.time=8;o.visible=false;return}w.state='sit';w.time=7;o.position.copy(w.home.localToWorld(new THREE.Vector3(.2,.46,3.05)));o.rotation.set(0,w.home.rotation.y,0);legs.slice(0,2).forEach(l=>l.rotation.x=-1.45);return}
-  w.a=Math.atan2(g.x-p.x,g.z-p.z);if((w.time-=dt)<0){w.state=null;w.cool=15}}
- let ok=false;for(const da of w.state==='go'?[0,.8,-.8,1.6,-1.6]:[0]){const nx=p.x+Math.sin(w.a+da)*dt*.7,nz=p.z+Math.cos(w.a+da)*dt*.7;if(canWalk(nx,nz)){p.x=nx;p.z=nz;o.rotation.y=w.a+da;ok=true;break}}
- if(!ok)w.a+=1.5+Math.random()*3;else if(!w.state&&Math.random()<dt*.3)w.a+=Math.random()*2-1;
- p.y=.1+Math.abs(Math.sin(t*6+w.p))*.03;legs.forEach((l,i)=>l.rotation.x=Math.sin(t*6+w.p)*(i%2?.4:-.4))}
-function traffic(dt,t){const phase=t%11,on=phase<6?2:phase<7?1:0;clockLight();ride(dt);if(lamps[0])lamps[0].userData.stop=on!==2;
- for(const l of lamps)l.userData.l.forEach((m,i)=>m.emissiveIntensity=i===on?1.6:0);
- for(const c of cars){const stop=on!==2&&lamps.some(l=>l.parent===nature&&Math.abs(l.userData.jz-c.z)<3&&(l.userData.jx-c.x)*c.dir>3&&(l.userData.jx-c.x)*c.dir<4);
-  if(!stop)c.x+=c.dir*dt*3.5;if(c.x>c.end[1])c.x=c.end[0];if(c.x<c.end[0])c.x=c.end[1];
-  c.o.position.set(c.x,.16,c.z-c.dir*.95);c.o.rotation.y=c.dir>0?0:Math.PI;c.o.visible=onRoad(c.x,c.z)}
+function highway(dt){
  for(const c of hwy){c.z+=c.dir*dt*9;if(c.z>63)c.z=-63;if(c.z<-63)c.z=63;c.o.position.set(-50+c.dir*2.4,.11,c.z);c.o.rotation.y=-c.dir*Math.PI/2}}
 // lampu isyarat auto di simpang
-function junctions(){lamps.length=0;signals.clear();const list=roads.children.map(seg),done=[];
+function junctions(){nodes=[];lamps.length=0;signals.clear();const list=roads.children.map(seg),done=[];
  list.forEach((a,i)=>list.slice(i+1).forEach(b=>{const ax=a.c,az=-a.s,bx=b.c,bz=-b.s,cr=ax*bz-az*bx;if(Math.abs(cr)<.5)return;
   const dx=b.x-a.x,dz=b.z-a.z,t=(dx*bz-dz*bx)/cr,u=(dx*az-dz*ax)/cr;if(Math.abs(t)>a.L/2+2.2||Math.abs(u)>b.L/2+2.2)return;
-  const x=a.x+ax*t,z=a.z+az*t;if(done.some(d=>Math.hypot(d[0]-x,d[1]-z)<5))return;done.push([x,z]);
+  const x=a.x+ax*t,z=a.z+az*t;if(done.some(d=>Math.hypot(d[0]-x,d[1]-z)<5))return;done.push([x,z]);nodes.push({x,z,roads:[[a.g,t],[b.g,u]]});
   const k=2.5/Math.abs(cr),l=makeLight(x+(ax+bx)*k,z+(az+bz)*k);l.userData.jx=x;l.userData.jz=z}))}
 // tarik jari untuk bina jalan
 let line=null;
@@ -525,21 +515,71 @@ function particles(n,spread,move,color,size,alpha){const g=new THREE.BufferGeome
  fragmentShader:`uniform vec3 c;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(c,${alpha}*(1.-d*2.));}`});
  const pts=new THREE.Points(g,m);pts.frustumCulled=false;scene.add(pts);return pts}
 const rain=particles(4000,0,'p=vec3(-60.+s.x*125.,30.*fract(s.y-uTime*.6),-65.+s.z*130.);',0xcfe4ff,'3.5','.8');rain.visible=false;
-const flies=particles(500,0,'p=vec3(-22.+s.x*80.+sin(uTime+s.y*40.),.4+s.y*2.+sin(uTime*2.+s.x*30.)*.3,-55.+s.z*110.+cos(uTime+s.x*40.));',0xd8ff6a,'3.','1.');
 const smokes=[0,1,2].map(()=>particles(120,0,'float l=fract(s.y+uTime*.18);p=vec3((s.x-.5)*(1.+l*2.)+l,1.+l*4.,(s.z-.5)*(1.+l*2.));',0xdddddd,'(9.+s.x*9.)','.3'));
 // ===== 5. motion blur =====
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));
 composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
-const blur=new AfterimagePass(.6);composer.addPass(new RenderPass(scene,camera));composer.addPass(blur);composer.addPass(new OutputPass());
+const blur=new AfterimagePass(.6);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.9,.5,.85);composer.addPass(bloom);composer.addPass(blur);composer.addPass(new OutputPass());
 addEventListener('resize',()=>composer.setSize(innerWidth,innerHeight));
 function toggle(icon,top,fn){const b=document.createElement('button');b.textContent=icon;b.style.cssText=`position:fixed;left:10px;top:${top}px;z-index:20;border:2px solid #fff;border-radius:50%;width:42px;height:42px;font-size:19px;background:#fff6e8`;b.onclick=()=>b.style.opacity=fn()?1:.5;document.body.appendChild(b);return b}
 toggle('🌧️',120,()=>rain.visible=!rain.visible).style.opacity=.5;toggle('💨',170,()=>blur.enabled=!blur.enabled);
-function effects(t){uTime.value=t;tileRoads();skyTime();flies.visible=!!night;
+function effects(t){uTime.value=t;tileRoads();skyTime();bloom.enabled=!!night;
  const m=buildings.children.filter(b=>b.userData.market);smokes.forEach((s,i)=>{s.visible=!!m[i];if(m[i])s.position.copy(m[i].position)});composer.render()}
+// ===== instancing =====
+const done2=new WeakSet();
+function instance(o){if(done2.has(o))return;done2.add(o);const m=new Map();
+ for(const c of [...o.children]){if(!c.isMesh||c.isInstancedMesh)continue;const q=c.geometry;q.computeBoundingBox();const k=[c.material.uuid,q.type,q.attributes.position.count,...q.boundingBox.min.toArray(),...q.boundingBox.max.toArray()].join();(m.get(k)||m.set(k,[]).get(k)).push(c)}
+ for(const l of m.values()){if(l.length<3)continue;const im=new THREE.InstancedMesh(l[0].geometry,l[0].material,l.length);l.forEach((c,i)=>{c.updateMatrix();im.setMatrixAt(i,c.matrix);o.remove(c)});im.castShadow=l[0].castShadow;im.receiveShadow=l[0].receiveShadow;o.add(im)}}
+// ===== LOD: perincian kecil disorok bila jauh =====
+let tick=0;function lod(){if(tick++%15)return;for(const o of [...buildings.children,...nature.children]){const far=camera.position.distanceTo(o.position)>75;o.children.forEach(c=>{if(!c.isMesh||c.isInstancedMesh)return;const q=c.geometry;q.boundingSphere||q.computeBoundingSphere();if(q.boundingSphere.radius<.45)c.visible=!far})}
+ for(const w of walkers)w.near=camera.position.distanceTo(w.o.position)<110}
+// ===== A* =====
+const X0=-24,Z0=-58,W=79,H=117;let grid=null;
+function buildGrid(){grid=new Uint8Array(W*H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=X0+i,z=Z0+j;grid[j*W+i]=inside(solid,x,z)?0:onRoad(x,z)?12:1}}
+function cell(p){const ci=Math.max(0,Math.min(W-1,Math.round(p.x-X0))),cj=Math.max(0,Math.min(H-1,Math.round(p.z-Z0)));for(let r=0;r<6;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const i=ci+a,j=cj+b;if(i>=0&&i<W&&j>=0&&j<H&&grid[j*W+i])return j*W+i}return -1}
+function astar(s,g){if(s<0||g<0)return null;const cost=new Float32Array(W*H).fill(1e9),from=new Int32Array(W*H),heap=[],gx=g%W,gy=g/W|0;
+ const push=(f,n)=>{let i=heap.push([f,n])-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=f)break;heap[i]=heap[p];i=p}heap[i]=[f,n]};
+ const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;for(;;){let k=i*2+1;if(k>=heap.length)break;if(k+1<heap.length&&heap[k+1][0]<heap[k][0])k++;if(heap[k][0]>=last[0])break;heap[i]=heap[k];i=k}heap[i]=last}return top[1]};
+ cost[s]=0;push(0,s);while(heap.length){const n=pop();if(n===g){const path=[];for(let c=g;c!==s;c=from[c])path.push({x:X0+c%W,z:Z0+(c/W|0)});return path.reverse()}
+  const x=n%W,y=n/W|0;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const i=x+a,j=y+b;if(i<0||j<0||i>=W||j>=H)continue;const m=j*W+i;if(!grid[m])continue;const c=cost[n]+grid[m];if(c<cost[m]){cost[m]=c;from[m]=n;push(c+Math.abs(i-gx)+Math.abs(j-gy),m)}}}return null}
+function door(o){const b=rectOf(o),dx=Math.round(Math.sin(o.rotation.y)),dz=Math.round(Math.cos(o.rotation.y)),h=(dx?b.max.x-b.min.x:b.max.z-b.min.z)/2+.8;return{x:(b.min.x+b.max.x)/2+dx*h,z:(b.min.z+b.max.z)/2+dz*h}}
+let budget=0;
+function walk(w,dt,t){const o=w.o,p=o.position,legs=o.userData.limbs;
+ if(w.wait>0){if((w.wait-=dt)<=0){o.visible=true;o.rotation.set(0,0,0);p.y=.1;if(w.sit&&w.home?.parent===buildings){const d=door(w.home);p.set(d.x,.1,d.z)}w.sit=false;w.path=null}return}
+ o.visible=w.near!==false;
+ if(!w.path){if(budget<=0||!buildings.children.length)return;budget--;w.home=buildings.children[Math.random()*buildings.children.length|0];w.path=astar(cell(p),cell(door(w.home)));w.i=0;if(!w.path){spawnPoint(p);w.wait=1}return}
+ const n=w.path[w.i];
+ if(!n){if(w.home.parent===buildings&&w.home.userData.wood&&legs.length===4&&Math.random()<.5){w.sit=true;w.wait=7;o.position.copy(w.home.localToWorld(new THREE.Vector3(.2,.46,3.05)));o.rotation.set(0,w.home.rotation.y,0);legs.slice(0,2).forEach(l=>l.rotation.x=-1.45)}else{o.visible=false;w.wait=4+Math.random()*6}w.path=w.sit?w.path:null;return}
+ const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz),step=dt*.9;if(d<=step){p.x=n.x;p.z=n.z;w.i++}else{p.x+=dx/d*step;p.z+=dz/d*step;o.rotation.y=Math.atan2(dx,dz)}
+ p.y=.1+Math.abs(Math.sin(t*7+w.p))*.03;legs.forEach((l,i)=>l.rotation.x=Math.sin(t*7+w.p)*(i%2?.4:-.4))}
+// ===== simulasi traffic =====
+for(const c of cars)scene.remove(c.o);cars.length=0;
+for(let i=0;i<14;i++)cars.push({o:[()=>makeAxia(),()=>makeAxia('teksi'),()=>makeAxia(),()=>makeAxia('polis'),()=>makeTruck('ambulans')][i%5](),g:null});
+let phase=0;const green=v=>v?phase>=8&&phase<15:phase<7,isV=g=>Math.abs(Math.sin(g.rotation.y))>.5;
+function drive(dt){for(const c of cars){
+ if(!c.g||c.g.parent!==roads){c.g=null;c.o.visible=false;const g=roads.children[Math.random()*roads.children.length|0];if(!g)continue;const L=g.userData.len,s=(Math.random()-.5)*L,dir=Math.random()<.5?1:-1;if(cars.some(q=>q.g===g&&q.dir===dir&&Math.abs(q.s-s)<3))continue;Object.assign(c,{g,s,dir,last:null})}
+ const g=c.g,L=g.userData.len;let go=!cars.some(q=>q!==c&&q.g===g&&q.dir===c.dir&&(q.s-c.s)*c.dir>0&&(q.s-c.s)*c.dir<2.9),turn=null;
+ for(const n of nodes){const r=n.roads.find(r=>r[0]===g);if(!r)continue;const ahead=(r[1]-c.s)*c.dir;
+  if(!green(isV(g))&&ahead>3&&ahead<3.6)go=false;if(c.last!==n&&Math.abs(ahead)<.3)turn=n}
+ if(go)c.s+=c.dir*dt*3.5;
+ if(turn){c.last=turn;const other=turn.roads.find(r=>r[0]!==g);if(other&&Math.random()<.4){c.g=other[0];c.s=other[1];c.dir=Math.random()<.5?1:-1}}
+ if(Math.abs(c.s)>c.g.userData.len/2){c.s=Math.sign(c.s)*c.g.userData.len/2;c.dir*=-1;c.last=null}
+ const a=c.g.rotation.y,hx=Math.cos(a)*c.dir,hz=-Math.sin(a)*c.dir;c.o.visible=true;c.o.position.set(c.g.position.x+Math.cos(a)*c.s+hz*.95,.16,c.g.position.z-Math.sin(a)*c.s-hx*.95);c.o.rotation.y=Math.atan2(-hz,hx)}}
+function traffic(dt,t){phase=t%16;clockLight();ride(dt);const on=green(false)?2:phase<8?1:0;if(lamps[0])lamps[0].userData.stop=on!==2;
+ for(const l of lamps)l.userData.l.forEach((m,i)=>m.emissiveIntensity=i===on?1.6:0);drive(dt)}
+// ===== auto save =====
+const KEY='ijanCityLayout',makers={shop:makeShop,house:makeTerrace,wood:makeWoodHouse,mosque:makeMosque,station:makeStation,park:makePark,mall:makeMall,school:makeSchool,tank:makeTank,market:makeMarket,stadium:makeStadium,palm:makePalm,durian:makeBroadleaf};
+const r2=n=>Math.round(n*100)/100;let lastSave='';
+function saveTown(){if(drag)return;const data=JSON.stringify({b:[...buildings.children,...nature.children].filter(o=>o.userData.make).map(o=>{const [k,...a]=o.userData.make;return[k,r2(o.position.x),r2(o.position.z),r2(o.rotation.y),...a]}),r:roads.children.map(g=>[r2(g.position.x),r2(g.position.z),r2(g.rotation.y),r2(g.userData.len)])});
+ if(data!==lastSave){try{localStorage.setItem(KEY,data);lastSave=data;save()}catch(e){}}}
+function loadTown(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)return;for(const g of [buildings,nature,roads])g.clear();for(const [x,z,r,l] of d.r)roadSegment(x,z,r,l);for(const [k,x,z,r,...a] of d.b){const o=makers[k]?.(x,z,...a);if(o)o.rotation.y=r}}catch(e){toast('Gagal muat simpanan')}}
+const prevRefresh=refresh;refresh=()=>{prevRefresh();[...buildings.children,...nature.children].forEach(instance);grid=null};
+loadTown();refresh();setInterval(saveTown,2000);addEventListener('pagehide',saveTown);document.addEventListener('visibilitychange',saveTown);
+function sim(dt){if(!grid)buildGrid();budget=2;lod()}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);controls.update();
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;syncPeople();
- for(const w of walkers)walk(w,dt,t);traffic(dt,t);
+ sim(dt);for(const w of walkers)walk(w,dt,t);traffic(dt,t);highway(dt);
  effects(t)}
 animate();
 </script>
