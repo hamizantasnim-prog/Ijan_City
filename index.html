@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v14</div>
+<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v15</div>
 <div class="topbar">
  <div class="brand"><strong>IJAN CITY BUILDER</strong><small>EDISI MAINAN MALAYSIA · v9</small></div>
  <div class="stats"><span>🪙 <b id="money">12,500</b></span><span>👨‍👩‍👧 <b id="people">128</b></span><span>⭐ <b>1</b></span></div>
@@ -54,7 +54,7 @@
  <button class="tool" data-tool="park"><span class="ico">🌳</span>Taman</button>
  <button class="tool" data-tool="delete"><span class="ico">🗑️</span>Padam</button>
 </div>
-<div class="modal" id="modal"><div class="modalbox"><h2>IJAN CITY BUILDER</h2><p>Muat turun GLB: <button type="button" data-glb="perempuan">perempuan</button> <button type="button" data-glb="lelaki">lelaki</button> <button type="button" data-glb="bomba">bomba</button> <button type="button" data-glb="ambulans">ambulans</button> <button type="button" data-glb="teksi">teksi</button> <button type="button" data-glb="polis">polis</button> </p>
+<div class="modal" id="modal"><div class="modalbox"><h2>IJAN CITY BUILDER</h2><p>Muat turun GLB: <button type="button" data-glb="motosikal">motosikal</button> <button type="button" data-glb="perempuan">perempuan</button> <button type="button" data-glb="lelaki">lelaki</button> <button type="button" data-glb="bomba">bomba</button> <button type="button" data-glb="ambulans">ambulans</button> <button type="button" data-glb="teksi">teksi</button> <button type="button" data-glb="polis">polis</button> </p>
 <p>Selamat datang ke bandar kecil Malaysia. Semua dalam gaya mainan vinyl: bulat, licin dan berwarna hangat.</p>
 <p><b>Kawalan:</b> Seret 1 jari untuk gerak. Seret 2 jari untuk pusing. Cubit untuk zum. Pilih alat di bawah dan sentuh tanah untuk membina.</p>
 <button id="closeModal">Mula bermain</button></div></div>
@@ -243,7 +243,13 @@ for(const x of [-36.7,-25.3]){const bank=new THREE.Mesh(RB(.75,.28,82),M.cream);
 // jambatan tar
 addBox(props,-31,0,0,12,.16,4,M.road);for(const zz of [-2.4,2.4])addBox(props,-31,0,zz,12,.12,.8,M.concrete);for(const zz of [-2.95,2.95]){addBox(props,-31,0,zz,12.4,.42,.3,M.concrete);for(let xx=-37;xx<=-25;xx+=2)addBox(props,xx,.4,zz,.14,.55,.14,M.concrete);addBox(props,-31,.92,zz,12.4,.12,.16,M.metal)}
 // paved local road layout
-var nodes=[];const tag=(f,k)=>(...a)=>{const o=f(...a);o.userData.make=[k,...a.slice(2)];return o};
+// halaman berpagar
+function yard(o,k){const d={house:[6.4,6.2,.3],wood:[6.4,7.2,.8],mosque:[8.2,7,0],station:[8.4,6.4,.2],school:[14,10.4,0]}[k];if(!d)return;const [w,dp,cz]=d;
+ addBox(o,0,.01,cz,w,.06,dp,M.grass);addBox(o,0,.05,cz+dp/2-.9,1.1,.05,1.8,M.concrete);
+ const post=(x,z)=>addBox(o,x,.05,z,.09,.55,.09,M.white);
+ for(let x=-w/2;x<=w/2+.01;x+=w/8){post(x,cz-dp/2);if(Math.abs(x)>.9)post(x,cz+dp/2)}for(let z=cz-dp/2+dp/7;z<cz+dp/2-.1;z+=dp/7){post(-w/2,z);post(w/2,z)}
+ for(const s of [-1,1]){addBox(o,s*w/2,.42,cz,.06,.07,dp,M.white);addBox(o,s*(w/4+.45),.42,cz+dp/2,w/2-.9,.07,.06,M.white)}addBox(o,0,.42,cz-dp/2,w,.07,.06,M.white)}
+var nodes=[];const tag=(f,k)=>(...a)=>{const o=f(...a);yard(o,k);o.userData.make=[k,...a.slice(2)];return o};
 makeShop=tag(makeShop,'shop');makeTerrace=tag(makeTerrace,'house');makeWoodHouse=tag(makeWoodHouse,'wood');makeMosque=tag(makeMosque,'mosque');makeStation=tag(makeStation,'station');makePark=tag(makePark,'park');makeMall=tag(makeMall,'mall');makeSchool=tag(makeSchool,'school');makeTank=tag(makeTank,'tank');makeMarket=tag(makeMarket,'market');makeStadium=tag(makeStadium,'stadium');makePalm=tag(makePalm,'palm');makeBroadleaf=tag(makeBroadleaf,'durian');
 roadSegment(-1,0,'h',48);roadSegment(-1,12,'h',38);roadSegment(-1,-12,'h',38);roadSegment(-10,0,'v',24);roadSegment(12,0,'v',24);
 // Malay village and town blocks
@@ -299,9 +305,11 @@ const canWalk=(x,z)=>x>-24&&x<55&&Math.abs(z)<60&&!inside(solid,x,z)&&!onRoad(x,
 function scatter(make,n,x0,x1,z0,z1){for(let i=0,t=0;i<n&&t<600;t++){const o=make(x0+Math.random()*(x1-x0),z0+Math.random()*(z1-z0),.65+Math.random()*.25);if(clash(rectOf(o),o))nature.remove(o);else i++}}
 scatter(makePalm,12,-24,30,-33,33);scatter(makeBroadleaf,14,-24,30,-33,33);
 function pattern(base,cols,diamond){const t=canvasTexture((c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,w,h);for(let y=16;y<h;y+=32)for(let x=16+(y%64?16:0);x<w;x+=32){c.fillStyle=cols[(x+y)/16%cols.length|0];c.beginPath();if(diamond){c.moveTo(x,y-13);c.lineTo(x+13,y);c.lineTo(x,y+13);c.lineTo(x-13,y)}else c.arc(x,y,8,0,7);c.fill()}},256,256);const m=mat(0xffffff);m.map=t;return m}
+const wear={plain:[0xa9c8ea,0x8e3218,0x2f6b4f,0x7b4a9e,0xd9a441,0x1f4e79,0xc65b7c,0x3f8f8a,0xe8e2d4].map(c=>mat(c)),print:null};
 const P={blue:mat(0xbfe0f5),songket:pattern('#d9b978',['#8a4a62','#f3e0ae'],true),floral:pattern('#eef4ee',['#e05a86','#f08fb0','#7fae7a']),pink:mat(0xeea2b4),sky:mat(0xa9cbee),rust:mat(0x8e3218),check:pattern('#a83a36',['#6f1f28','#c98a5a'],true),skin:mat(0xf2b98a),black:mat(0x222226),brown:mat(0x6b432f),blush:mat(0xe98b86)};
+wear.print=[['#eef4ee',['#e05a86','#f08fb0','#7fae7a']],['#e8eefc',['#3f5fbf','#8aa4e8','#7fae7a']],['#fff3e0',['#d9772b','#b5443c','#6f9a4c']],['#f1e6f6',['#7b4a9e','#c38ad0','#4f8f7a']]].map(([b,c])=>pattern(b,c));
 function makePerson(female,kid){
- const cloth=kid?(female?P.sky:P.rust):(female?P.floral:P.blue);
+ const r=a=>a[Math.random()*a.length|0],cloth=r(female&&!kid?wear.print:wear.plain),veil=r(wear.plain);
  const g=new THREE.Group(),limbs=[];
  function limb(x,y,len,r,m,foot){const p=new THREE.Group();p.position.set(x,y,0);addCylinder(p,0,-len,0,r,r*1.1,len,m,12);addSphere(p,0,-len,foot?.06:0,r*1.15,foot?.07:r,foot?r*1.8:r,foot||P.skin);g.add(p);limbs.push(p)}
  if(female){addCylinder(g,0,.02,0,.22,.3,.75,cloth);limb(-.34,1.25,.45,.08,cloth);limb(.34,1.25,.45,.08,cloth);addCylinder(g,0,.7,0,.24,.33,.65,cloth)}
@@ -309,12 +317,12 @@ function makePerson(female,kid){
  addSphere(g,0,1.64,0,.37,.36,.35,P.skin);
  for(const s of [-1,1]){addSphere(g,s*.12,1.64,.33,.04,.05,.03,P.black);addSphere(g,s*.21,1.54,.29,.06,.04,.03,P.blush)}
  if(female&&kid){addSphere(g,0,1.76,-.07,.42,.38,.38,P.black);addCylinder(g,0,.72,0,.3,.45,.25,P.sky)}
- else if(female){addSphere(g,0,1.72,-.08,.44,.42,.38,P.pink);addSphere(g,0,1.91,.12,.34,.14,.26,P.pink);for(const s of [-1,1])addSphere(g,s*.33,1.6,.08,.12,.34,.2,P.pink);const d=addCylinder(g,0,.95,0,.2,.42,.42,P.pink);d.scale.z=.85}
+ else if(female){addSphere(g,0,1.72,-.08,.44,.42,.38,veil);addSphere(g,0,1.91,.12,.34,.14,.26,veil);for(const s of [-1,1])addSphere(g,s*.33,1.6,.08,.12,.34,.2,veil);const d=addCylinder(g,0,.95,0,.2,.42,.42,veil);d.scale.z=.85}
  else{addSphere(g,0,1.78,-.05,.39,.27,.37,P.black);addCylinder(g,0,1.9,0,.29,.3,.28,P.black,24)}
  g.scale.setScalar(kid?.38:.55);g.userData.limbs=limbs;scene.add(g);return g}
 function plate(){const m=mat(0xffffff);m.map=canvasTexture((c,w,h)=>{c.fillStyle='#111';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 56px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('IJAN 1',w/2,h/2)},320,80);return m}
 function makeAxia(kind){ // depan ke +x
- const g=new THREE.Group(),silver=mat(kind==='teksi'?0xd01f2b:kind==='polis'?0xf4f4f0:0xc3c6cc,.3,kind?.15:.55),glass=mat(0x34454d,.1,.3),lamp=mat(0xf4f8ff,.1),red=mat(0xd32f3a,.2),pl=plate();
+ const g=new THREE.Group(),silver=mat(kind==='teksi'?0xd01f2b:kind==='polis'?0xf4f4f0:[0x1f5fbf,0xc62828,0x2e7d4f,0xf2f2ee,0x222428,0xf2a50c,0x6a3fa0,0x0f8b8d][Math.random()*8|0],.3,kind?.15:.55),glass=mat(0x34454d,.1,.3),lamp=mat(0xf4f8ff,.1),red=mat(0xd32f3a,.2),pl=plate();
  const shape=pts=>{const s=new THREE.Shape();s.moveTo(...pts[0]);pts.slice(1).forEach(p=>p.length>2?s.quadraticCurveTo(...p):s.lineTo(...p));return s};
  prism(g,shape([[-1.75,.35],[1.7,.35],[1.82,.8,1.7,.85],[1.45,1.05,.85,1.15],[-1.7,1.15],[-1.85,.7,-1.75,.35]]),1.6,silver,0,0,-.8);
  prism(g,shape([[-1.68,1.1],[.9,1.1],[.3,1.82],[-.4,1.98,-1.35,1.82],[-1.6,1.7,-1.68,1.1]]),1.5,silver,0,0,-.75);
@@ -362,7 +370,7 @@ function makeStation(x,z,kind){
  if(kind==='hospital'){addBox(g,0,3.45,.9,1,1,.15,M.white);addBox(g,0,3.55,1,.25,.8,.05,redm);addBox(g,0,3.82,1,.8,.25,.05,redm)}
  label(g,kind==='bomba'?'BALAI BOMBA':kind==='polis'?'BALAI POLIS':'HOSPITAL',3.2,0,2.8,1.46,0);
  buildings.add(g);return g}
-function place(kind,x,z){for(const [dx,dz] of [[0,0],[4,0],[-4,0],[8,0],[0,14],[0,-14],[12,14],[-12,-16],[20,16]]){const o=makeStation(x+dx,z+dz,kind);const b=rectOf(o);if(![...buildings.children,...roads.children].some(q=>q!==o&&hitXZ(b,rectOf(q)))&&b.min.x>-25){nature.children.filter(q=>hitXZ(b,rectOf(q))).forEach(q=>nature.remove(q));return}buildings.remove(o)}}
+function place(kind,x,z){makeStation(x,z,kind)} // arrange() cari ruang kosong
 place('bomba',-18,-6);place('polis',1,-6);place('hospital',1,6);
 // duduk kat tangga rumah kayu
 function seat(h){const o=makePerson(false,true);o.position.set(.2,.55,3.05);o.userData.limbs.slice(0,2).forEach(l=>l.rotation.x=-1.45);h.add(o);const m=makePerson(false);m.position.set(-.3,.25,3.3);m.userData.limbs.slice(0,2).forEach(l=>l.rotation.x=-1.45);h.add(m)}
@@ -396,7 +404,7 @@ function drop(e){clearTimeout(hold);if(!drag)return;const {o,old,bad,used}=drag;
  if(bad||e.type==='pointercancel'){o.position.copy(old);if(bad)toast('Tak boleh letak situ')}else if(!used){picked=o;menu.style.display='flex'}refresh()}
 ['pointerup','pointercancel'].forEach(n=>el.addEventListener(n,drop));el.addEventListener('contextmenu',e=>e.preventDefault());
 // GLB
-const models={perempuan:()=>makePerson(true,true),lelaki:()=>makePerson(false,true),bomba:()=>makeTruck('bomba'),ambulans:()=>makeTruck('ambulans'),teksi:()=>makeAxia('teksi'),polis:()=>makeAxia('polis')};
+const models={perempuan:()=>makePerson(true,true),lelaki:()=>makePerson(false,true),bomba:()=>makeTruck('bomba'),ambulans:()=>makeTruck('ambulans'),teksi:()=>makeAxia('teksi'),polis:()=>makeAxia('polis'),motosikal:makeMoto};
 document.querySelectorAll('[data-glb]').forEach(b=>b.onclick=()=>{const n=b.dataset.glb,o=models[n]();scene.remove(o);new GLTFExporter().parse(o,d=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=n+'.glb';a.click()},()=>toast('Gagal eksport'),{binary:true})});
 const cars=[[makeAxia(),0,1,-12],[makeAxia('teksi'),0,-1,8],[makeAxia('polis'),12,1,0],[makeTruck('ambulans'),12,-1,10],[makeTruck('bomba'),-12,1,-8],[makeAxia(),-12,-1,6]].map(([o,z,dir,x])=>({o,z,dir,x,end:z?[-18,16]:[-23,21]}));
 for(const [z,dir] of [[36,1],[-36,-1]])cars.push({o:makeAxia(),z,dir,x:0,end:[-23,29]});
@@ -419,7 +427,7 @@ for(const s of [-1,1]){ribbon(ramp(s),2.6);
  const q=new THREE.Group();q.position.set(-44.6,0,s*30);way.add(q);for(const a of [-1.6,1.6])B(q,a,0,0,.18,3,.18,M.metal);label(q,'KELUAR · BANDAR IJAN',4.2,0,3,0,s<0?Math.PI:0,'#0d6b3f','#fff')}
 const hwy=[[makeAxia(),1],[makeTruck('ambulans'),1],[makeAxia('teksi'),-1],[makeTruck('bomba'),-1]].map(([o,dir],i)=>({o,dir,z:-55+i*33}));
 // siang / malam
-let night=null,fast=null;
+let night=null,fast={h:7,t:Date.now()};
 // masa: ikut jam phone, atau mod laju (1 hari = 4 minit)
 function hourNow(){if(fast)return(fast.h+(Date.now()-fast.t)/10000)%24;const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600}
 const bulbMat=new THREE.MeshStandardMaterial({color:0xfff6d0,emissive:0xffd070,emissiveIntensity:0});
@@ -547,9 +555,18 @@ function walk(w,dt,t){const o=w.o,p=o.position,legs=o.userData.limbs;
  if(!n){if(w.home.parent===buildings&&w.home.userData.wood&&legs.length===4&&Math.random()<.5){w.sit=true;w.wait=7;o.position.copy(w.home.localToWorld(new THREE.Vector3(.2,.46,3.05)));o.rotation.set(0,w.home.rotation.y,0);legs.slice(0,2).forEach(l=>l.rotation.x=-1.45)}else{o.visible=false;w.wait=(w.long?25:4)+Math.random()*6}w.path=w.sit?w.path:null;return}
  const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz),step=dt*.9;if(d<=step){p.x=n.x;p.z=n.z;w.i++}else{p.x+=dx/d*step;p.z+=dz/d*step;o.rotation.y=Math.atan2(dx,dz)}
  p.y=.1+Math.abs(Math.sin(t*7+w.p))*.03;legs.forEach((l,i)=>l.rotation.x=Math.sin(t*7+w.p)*(i%2?.4:-.4))}
+// ===== motosikal + penunggang =====
+const helmet=mat(0x2b33a8,.25),red=mat(0xc3101c,.25,.2);
+function makeMoto(){const g=new THREE.Group();
+ for(const x of [-.5,.55]){const t=new THREE.Mesh(new THREE.TorusGeometry(.2,.055,8,18),P.black);t.position.set(x,.25,0);g.add(t);addSphere(g,x,.25,0,.07,.07,.07,M.metal)}
+ addBox(g,0,.22,0,.55,.24,.2,P.black);addBox(g,.18,.36,0,.55,.2,.26,red).rotation.z=.35;addBox(g,-.28,.44,0,.6,.14,.24,red).rotation.z=.12;addBox(g,-.2,.57,0,.62,.08,.2,P.black);
+ addBox(g,.45,.55,0,.2,.28,.26,red).rotation.z=-.3;addBox(g,.55,.68,0,.08,.1,.16,M.white);addBox(g,.38,.82,0,.07,.06,.52,P.black);addBox(g,.55,.43,0,.3,.07,.16,red);
+ addBox(g,-.66,.66,0,.34,.3,.38,P.black);for(const s of [-1,1]){addBox(g,.02,.36,s*.14,.34,.05,.01,M.white);addBox(g,-.25,.2,s*.16,.5,.09,.07,M.metal)}
+ for(const x of [.1,-.3]){const p=makePerson(false);p.position.set(x,.27,0);p.rotation.y=Math.PI/2;p.userData.limbs.forEach((l,i)=>l.rotation.x=i<2?-1.45:-.7);addSphere(p,0,1.76,-.02,.43,.36,.43,helmet);g.add(p)}
+ scene.add(g);return g}
 // ===== traffic: tak bertindih, simpang ikut giliran =====
 for(const c of cars)scene.remove(c.o);cars.length=0;
-for(let i=0;i<10;i++)cars.push({o:[()=>makeAxia(),()=>makeAxia('teksi'),()=>makeAxia(),()=>makeAxia('polis'),()=>makeTruck('ambulans')][i%5](),g:null});
+for(let i=0;i<10;i++)cars.push({o:[()=>makeAxia(),()=>makeAxia('teksi'),()=>makeAxia(),()=>makeAxia('polis'),()=>makeTruck('ambulans'),()=>makeMoto(),()=>makeMoto()][i%7](),g:null});
 let phase=0;const green=v=>v?phase>=9&&phase<15:phase<6,amber=v=>v?phase>=15&&phase<16:phase>=6&&phase<7;
 const everyone=()=>[...cars,...riders].filter(c=>c.o.visible);
 // ada kereta di depan (atau di titik tu)?
@@ -590,7 +607,7 @@ function prayerNow(h){const l=prayers(new Date());let cur=['Isyak',l[5][1]-24];f
 // ===== jadual harian =====
 const kindOf=b=>b.userData.make?.[0];
 function plan(w){const h=hourNow(),p=prayerNow(h),kid=w.size===1&&w.o.scale.x<.45;
- if(p.name!=='Syuruk'&&p.since<.6)return{k:['mosque'],t:'🕌 Solat '+p.name};
+ if(p.name!=='Syuruk'&&p.since<1.2)return{k:['mosque'],t:'🕌 Solat '+p.name};
  if(h>=22||h<6)return{k:['house','wood'],t:'🏠 Balik tidur',long:true};
  if(h<13.5)return kid?{k:['school'],t:'🏫 Pergi sekolah'}:{k:['shop','mall','station'],t:'💼 Pergi kerja'};
  if(h<17)return{k:['mall','shop','house','wood'],t:'🛍️ Petang santai'};
@@ -598,10 +615,23 @@ function plan(w){const h=hourNow(),p=prayerNow(h),kid=w.size===1&&w.o.scale.x<.4
  return{k:['market','mall','house','wood'],t:'⛺ Jalan pasar malam'}}
 function pick(w){const pl=plan(w);w.long=pl.long;let l=buildings.children.filter(b=>pl.k.includes(kindOf(b)));if(!l.length)l=buildings.children;return l[Math.random()*l.length|0]}
 // ===== musim perayaan =====
-const deco=new THREE.Group();scene.add(deco);let season=0;const seasons=['Biasa','Hari Raya','Merdeka','Tahun Baru Cina'];
+const deco=new THREE.Group();scene.add(deco);let season=0,lastDay=0;
 const lit=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.7});
 const flag=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:canvasTexture((c,w,h)=>{for(let i=0;i<14;i++){c.fillStyle=i%2?'#fff':'#c8102e';c.fillRect(0,i*h/14,w,h/14+1)}c.fillStyle='#012169';c.fillRect(0,0,w/2,h*8/14);c.fillStyle='#ffcc00';c.beginPath();c.arc(w*.19,h*.28,h*.18,0,7);c.fill();c.fillStyle='#012169';c.beginPath();c.arc(w*.23,h*.28,h*.15,0,7);c.fill();c.fillStyle='#ffcc00';c.beginPath();for(let i=0;i<28;i++){const a=i*Math.PI/14,r=h*(i%2?.07:.15);c.lineTo(w*.34+Math.cos(a)*r,h*.28+Math.sin(a)*r)}c.fill()},128,64)});
-const fest=[null,[[new THREE.OctahedronGeometry(.16),lit(0x3fa34d),2.3,1.6],[new THREE.ConeGeometry(.07,.2,6),lit(0xffa726),2.95,.45]],[[new THREE.PlaneGeometry(.8,.4),flag,2.45,2.3]],[[new THREE.SphereGeometry(.18,10,8),lit(0xd32f2f),2.2,1.7]]];
+const basic=(w,h,fn)=>new THREE.MeshBasicMaterial({map:canvasTexture(fn,w,h),side:THREE.DoubleSide});
+const ketupat=basic(64,64,c=>{c.fillStyle='#f4c430';c.fillRect(0,0,64,64);c.fillStyle='#2e9e3e';for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2===0)c.fillRect(i*16+1,j*16+1,14,14)});
+const kolam=basic(128,128,c=>{['#e91e8c','#ffb300','#00a896','#7b2cbf','#fff176'].forEach((col,k)=>{c.fillStyle=col;const r=62-k*12;for(let i=0;i<12;i++){const a=i*Math.PI/6;c.beginPath();c.arc(64+Math.cos(a)*r*.75,64+Math.sin(a)*r*.75,r*.25,0,7);c.fill()}c.beginPath();c.arc(64,64,r*.75,0,7);c.fill()})});
+kolam.transparent=true;kolam.alphaTest=.1;
+const red2=lit(0xe0241b),gold=lit(0xffb52e),white2=lit(0xdfe8ff),violet=lit(0x9b3dff),clay=mat(0xb5652d);
+const ball=(r,sy)=>new THREE.SphereGeometry(r,12,8).scale(1,sy,1),cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,8),moon=(r,t)=>new THREE.TorusGeometry(r,t,6,20,Math.PI*1.35).rotateZ(Math.PI*.35),star=r=>new THREE.OctahedronGeometry(r);
+const seasons=['Biasa','Tahun Baru Cina','Ramadan','Hari Raya Aidilfitri','Merdeka','Deepavali'];
+// [bentuk, bahan, jarak dari tengah jalan, tinggi]
+const fest=[null,
+ [[ball(.22,.8),red2,2.15,1.6],[cyl(.11,.11,.06),gold,2.15,1.8],[cyl(.11,.11,.06),gold,2.15,1.4],[cyl(.02,.06,.25),gold,2.15,1.23]],
+ [[moon(.42,.06),white2,2.45,2.5],[cyl(.012,.012,.55),violet,2.25,1.9],[star(.14),violet,2.25,1.55],[cyl(.012,.012,.35),violet,2.65,2],[star(.11),violet,2.65,1.75]],
+ [[new THREE.BoxGeometry(.5,.5,.06).rotateZ(Math.PI/4),ketupat,2.15,1.65],[cyl(.03,.03,.35),lit(0x2e9e3e),2.15,1.15],[moon(.22,.035),gold,2.45,2.4],[star(.08),gold,2.45,2.4],[cyl(.1,.12,.24),gold,2.9,.3],[new THREE.ConeGeometry(.14,.16,6),P.black,2.9,.5]],
+ [[new THREE.PlaneGeometry(.8,.4),flag,2.45,2.3]],
+ [[new THREE.CircleGeometry(.5,24).rotateX(-Math.PI/2),kolam,2.9,.21],[cyl(.17,.09,.11),clay,2.9,.27],[new THREE.ConeGeometry(.07,.22,8),gold,2.9,.44],[ball(.04,1),red2,2.9,.34]]];
 function decorate(){deco.clear();const items=fest[season];if(!items)return;const o=new THREE.Object3D();
  for(const [geo,m,off,y] of items){const im=new THREE.InstancedMesh(geo,m,spots.length);spots.forEach((l,i)=>{const p=l.P(off);o.position.set(p.x,y,p.z);o.rotation.y=l.a;o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.frustumCulled=false;deco.add(im)}}
 // ===== bunyi (dijana dalam browser) =====
@@ -623,7 +653,10 @@ function saveTown(){if(drag)return;const data=JSON.stringify({b:[...buildings.ch
  if(data!==lastSave){try{localStorage.setItem(KEY,data);lastSave=data;save()}catch(e){}}}
 function loadTown(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)return;for(const g of [buildings,nature,roads])g.clear();for(const [x,z,r,l] of d.r)roadSegment(x,z,r,l);for(const [k,x,z,r,...a] of d.b){const o=makers[k]?.(x,z,...a);if(o)o.rotation.y=r}}catch(e){toast('Gagal muat simpanan')}}
 const prevRefresh=refresh;refresh=()=>{prevRefresh();streetLights();decorate();[...buildings.children,...nature.children].forEach(instance);grid=null};
-loadTown();refresh();setInterval(saveTown,2000);addEventListener('pagehide',saveTown);document.addEventListener('visibilitychange',saveTown);
+function arrange(){roads.updateMatrixWorld(true);for(const o of [...buildings.children]){if(!clash(null,o))continue;const x=o.position.x,z=o.position.z;
+ search:for(let r=2;r<=36;r+=2)for(let a=-r;a<=r;a+=2)for(const [dx,dz] of [[a,-r],[a,r],[-r,a],[r,a]]){o.position.set(x+dx,0,z+dz);const b=foot(o);
+  if(b.min.x>-25&&b.max.x<64&&b.min.z>-64&&b.max.z<64&&![...buildings.children,...roads.children].some(q=>q!==o&&boxes(q).some(c=>hitXZ(b,c)))){nature.children.filter(t=>hitXZ(b,foot(t))).forEach(t=>nature.remove(t));break search}o.position.set(x,0,z)}}}
+loadTown();arrange();refresh();setInterval(saveTown,2000);addEventListener('pagehide',saveTown);document.addEventListener('visibilitychange',saveTown);
 function sim(dt){if(!grid)buildGrid();budget=2;lod()}
 // ===== grid =====
 const gridLines=new THREE.GridHelper(152,76,0xffffff,0xffffff);gridLines.material.transparent=true;gridLines.material.opacity=.28;gridLines.position.set(1,.19,1);gridLines.visible=false;scene.add(gridLines);
@@ -631,9 +664,9 @@ controls.minPolarAngle=controls.maxPolarAngle=Math.acos(1/Math.sqrt(3));controls
 badge=document.createElement('button');badge.style.cssText='position:fixed;left:10px;top:175px;z-index:20;border:2px solid #fff;border-radius:14px;padding:7px 10px;font-size:13px;background:#fff6e8;color:#6b4636';badge.onclick=()=>fast=fast?null:{h:hourNow(),t:Date.now()};document.body.appendChild(badge);
 // ===== butang dan bubble =====
 const bubble=document.createElement('div');bubble.style.cssText='position:fixed;left:104px;top:178px;z-index:20;background:#fff6e8;color:#6b4636;border-radius:14px;padding:6px 10px;font-size:12px;pointer-events:none';document.body.appendChild(bubble);
-toggle('🎉',225,()=>{season=(season+1)%4;decorate();toast('Musim: '+seasons[season]);return season>0}).style.opacity=.5;
+toggle('🎉',225,()=>{season=(season+1)%6;decorate();toast('Musim: '+seasons[season]);return season>0}).style.opacity=.5;
 toggle('🔊',275,()=>{if(!ac)initSound();ac.resume();return soundOn=!soundOn}).style.opacity=.5;
-let sec=0;setInterval(()=>{const p=prayerNow(hourNow()),kid={size:1,o:{scale:{x:1}}};
+setInterval(()=>{if(fast){const day=Math.floor((fast.h+(Date.now()-fast.t)/10000)/24);if(day!==lastDay){lastDay=day;season=day%6;decorate();toast('Musim: '+seasons[season])}}const p=prayerNow(hourNow()),kid={size:1,o:{scale:{x:1}}};
  const txt=(p.name==='Syuruk'?'🌤️ Pagi':'🕌 Waktu '+p.name)+' · '+plan(kid).t.replace(/^\S+ /,'');if(bubble.textContent!==txt)bubble.textContent=txt;
  if(lastPrayer&&lastPrayer!==p.name&&p.name!=='Syuruk'){toast('Masuk waktu '+p.name);azan()}lastPrayer=p.name},1000);
 const clock=new THREE.Clock();
