@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v18</div>
+<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v19</div>
 <div class="topbar">
  <div class="brand"><strong>IJAN CITY BUILDER</strong><small>EDISI MAINAN MALAYSIA · ENVIRONMENT V2</small></div>
  <div class="stats"><span>🪙 <b id="money">12,500</b></span><span>👨‍👩‍👧 <b id="people">128</b></span><span>⭐ <b>1</b></span></div>
@@ -585,14 +585,7 @@ const sky=new Sky();sky.scale.setScalar(450);scene.add(sky);
 const su=sky.material.uniforms;su.turbidity.value=4;su.rayleigh.value=1.6;su.mieCoefficient.value=.004;su.mieDirectionalG.value=.85;
 function skyTime(){const h=hourNow(),e=night?-8:Math.max(4,Math.sin((h-7)/12*Math.PI)*55);
  su.sunPosition.value.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-e),(h-7)/12*Math.PI+1.6);}
-// ===== FASA 2: persekitaran bandar, bukit jauh dan awan bergerak =====
-const hillMat=[0x71966a,0x7fa477,0x668b63].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true}));
-const hillGeo=new THREE.IcosahedronGeometry(1,1),hills=new THREE.Group();scene.add(hills);
-for(let i=0;i<18;i++){
- const edge=i%4,step=(i/4)|0;let x,z;
- if(edge===0){x=-78+step*29;z=-64}else if(edge===1){x=64;z=-55+step*27}else if(edge===2){x=-78+step*29;z=64}else{x=-82;z=-55+step*27}
- const h=5+(i*7%8),m=new THREE.Mesh(hillGeo,hillMat[i%hillMat.length]);m.position.set(x,h*.36,z);m.scale.set(12+(i%3)*4,h,17+(i%4)*3);m.rotation.y=i*.71;m.receiveShadow=true;hills.add(m);
-}
+// ===== FASA 2: persekitaran bandar, awan bergerak =====
 const cloudMat=new THREE.MeshStandardMaterial({color:0xfff8ed,roughness:1,transparent:true,opacity:.78,depthWrite:false});
 const cloudGeo=new THREE.SphereGeometry(1,10,7),clouds=new THREE.InstancedMesh(cloudGeo,cloudMat,84),cloudBase=[],cloudDummy=new THREE.Object3D();
 for(let i=0;i<14;i++){
