@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffe6c9">
-<title>IJAN CITY BUILDER — Edisi Mainan Malaysia</title>
+<title>IJAN CITY BUILDER — Edisi Mainan Malaysia | Phase 3</title>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <style>
 :root{--forest:#183e32;--emerald:#27664f;--cream:#f5f0e3;--ink:#263b31}
@@ -218,7 +218,19 @@ function makeStadium(x,z){const g=G(x,z);B(g,0,0,0,16,.12,13,C.pa);
 function roadSegment(x,z,orient='h',length=8){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=orient==='v'?Math.PI/2:orient==='h'?0:orient;g.userData.len=length;
  const slab=new THREE.Mesh(RB(length,.16,4),M.road);slab.position.y=.08;slab.userData.asphalt=true;g.add(slab);
- for(const s of [-1,1]){const k=new THREE.Mesh(RB(length,.12,.8),M.concrete);k.position.set(0,.06,s*2.4);g.add(k)}
+ // Bahu jalan, longkang konkrit dan garisan jalan gaya jalan tempatan Malaysia.
+ for(const side of [-1,1]){
+  const curb=new THREE.Mesh(RB(length,.12,.8),M.concrete);curb.position.set(0,.06,side*2.4);g.add(curb);
+  const drain=new THREE.Mesh(RB(length,.035,.16),mat(0x51595a,.95));drain.position.set(0,.145,side*1.98);g.add(drain);
+  for(let q=-length/2+1;q<length/2;q+=1.15){const slot=new THREE.Mesh(RB(.055,.025,.12),mat(0x30393a,.95));slot.position.set(q,.17,side*1.98);g.add(slot)}
+  const edge=new THREE.Mesh(RB(length,.025,.075),M.gold);edge.position.set(0,.175,side*1.68);g.add(edge);
+ }
+ // Garisan tengah putih putus-putus.
+ for(let q=-length/2+.55;q<length/2-.2;q+=2.35){const dash=new THREE.Mesh(RB(Math.min(.95,length/3),.025,.085),M.roadLine);dash.position.set(q,.176,0);g.add(dash)}
+ // Lintasan pejalan kaki pada jalan yang cukup panjang.
+ if(length>=16){for(let q=-1.75;q<=1.76;q+=.5){const stripe=new THREE.Mesh(RB(.23,.028,3.05),M.roadLine);stripe.position.set(q,.178,0);g.add(stripe)}}
+ // Stud pemantul kecil di tepi jalan.
+ for(let q=-length/2+2;q<length/2-1;q+=4){for(const side of [-1,1]){const stud=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,.13),M.gold);stud.position.set(q,.19,side*1.52);g.add(stud)}}
  g.children.forEach(m=>m.receiveShadow=true);roads.add(g);return g}
 const bark=tmat('#b9957a','#7d5d49',14),nut=mat(0xf4c928,.3),duri=mat(0xa9a530,.55);
 const frondMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55});
