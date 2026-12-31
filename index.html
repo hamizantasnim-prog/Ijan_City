@@ -390,6 +390,37 @@ function makeTruck(kind){ // depan ke +x
   addBox(g,2.47,.8,s*.62,.06,.18,.3,M.white)}
  addBox(g,1.6,fire?2.4:2,-.45,.35,.2,.7,redm);addBox(g,1.6,fire?2.4:2,.45,.35,.2,.7,fire?redm:blue);
  g.scale.setScalar(.66);scene.add(g);return g}
+// ===== kenderaan awam & komersial: bas ekspres dan lori logistik =====
+function makeBus(){
+ const g=new THREE.Group(),body=mat(0xf0eee5,.28,.55),blueBand=mat(0x1769aa,.25,.48),glass=mat(0x344b59,.08,.28),wheel=mat(0x17191d,.75,.8),lamp=mat(0xfff2c5,.1,.25);
+ addBox(g,-.05,1.35,0,7.1,2.35,2.05,body);addBox(g,0,.62,0,7.2,.22,2.1,wheel);
+ addBox(g,-.05,.83,0,7.18,.24,2.12,blueBand);
+ // cermin hadapan, sisi dan tingkap penumpang
+ addBox(g,3.52,1.68,0,.08,1.05,1.72,glass);
+ for(const side of [-1,1]){
+  for(let x=-2.9;x<2.9;x+=.92)addBox(g,x,1.75,side*1.035,.72,.86,.035,glass);
+  addBox(g,-.9,1.15,side*1.055,.08,1.25,.035,body);
+  for(const x of [-2.55,2.45]){const w=addCylinder(g,x,.45,side*1.02,.43,.43,.24,wheel,20);w.rotation.x=Math.PI/2;w.position.y=.45}
+  addBox(g,3.58,.98,side*.7,.08,.22,.25,lamp);
+ }
+ addBox(g,-3.62,1.18,0,.08,.5,1.8,mat(0xc92d35));
+ label(g,'BAS IJAN',3.1,0,2.58,1.06,0,'#1769aa','#fff');
+ g.scale.setScalar(.66);g.userData.trafficLength=6.8;scene.add(g);return g
+}
+function makeLorry(){
+ const g=new THREE.Group(),cab=mat(0xe5a52b,.25,.52),cargo=mat(0xd9dfe4,.32,.62),darkMetal=mat(0x41474d,.55,.6),glass=mat(0x344b59,.08,.25),wheel=mat(0x17191d,.7,.8);
+ addBox(g,-.15,.52,0,7.2,.24,1.85,darkMetal);
+ addBox(g,2.45,1.2,0,1.9,1.65,1.95,cab);addBox(g,3.42,1.52,0,.08,.72,1.65,glass);
+ addBox(g,-1.05,1.55,0,4.8,2.2,2.05,cargo);
+ for(const side of [-1,1]){
+  addBox(g,-1.05,1.55,side*1.04,4.8,2.2,.05,mat(0xb9c2c9));
+  for(let x=-2.7;x<=2.5;x+=.62)addBox(g,x,1.55,side*1.08,.045,2.08,.025,darkMetal);
+  for(const x of [-2.6,-1.1,1.2,2.65]){const w=addCylinder(g,x,.42,side*.96,.42,.42,.25,wheel,20);w.rotation.x=Math.PI/2;w.position.y=.42}
+  addBox(g,3.42,.83,side*.68,.08,.2,.22,mat(0xfff2c5));
+ }
+ label(g,'LOGISTIK',2.6,-1.05,1.58,1.08,0,'#d9dfe4','#243746');
+ g.scale.setScalar(.66);g.userData.trafficLength=7.2;scene.add(g);return g
+}
 function makeStation(x,z,kind){
  const g=new THREE.Group();g.position.set(x,0,z);
  const wall=mat(kind==='bomba'?0xc9463d:kind==='polis'?0x8fa8c4:0xe6e8e4),trim=kind==='polis'?blue:redm;
@@ -433,7 +464,7 @@ function drop(e){clearTimeout(hold);if(!drag)return;const {o,old,bad,used}=drag;
  if(bad||e.type==='pointercancel'){o.position.copy(old);if(bad)toast('Tak boleh letak situ')}else if(!used){picked=o;menu.style.display='flex'}refresh()}
 ['pointerup','pointercancel'].forEach(n=>el.addEventListener(n,drop));el.addEventListener('contextmenu',e=>e.preventDefault());
 // GLB
-const models={perempuan:()=>makePerson(true,true),lelaki:()=>makePerson(false,true),bomba:()=>makeTruck('bomba'),ambulans:()=>makeTruck('ambulans'),teksi:()=>makeAxia('teksi'),polis:()=>makeAxia('polis'),motosikal:makeMoto};
+const models={perempuan:()=>makePerson(true,true),lelaki:()=>makePerson(false,true),bomba:()=>makeTruck('bomba'),ambulans:()=>makeTruck('ambulans'),teksi:()=>makeAxia('teksi'),polis:()=>makeAxia('polis'),motosikal:makeMoto,bas:makeBus,lori:makeLorry};
 document.querySelectorAll('[data-glb]').forEach(b=>b.onclick=()=>{const n=b.dataset.glb,o=models[n]();scene.remove(o);new GLTFExporter().parse(o,d=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=n+'.glb';a.click()},()=>toast('Gagal eksport'),{binary:true})});
 const cars=[[makeAxia(),0,1,-12],[makeAxia('teksi'),0,-1,8],[makeAxia('polis'),12,1,0],[makeTruck('ambulans'),12,-1,10],[makeTruck('bomba'),-12,1,-8],[makeAxia(),-12,-1,6]].map(([o,z,dir,x])=>({o,z,dir,x,end:z?[-18,16]:[-23,21]}));
 for(const [z,dir] of [[36,1],[-36,-1]])cars.push({o:makeAxia(),z,dir,x:0,end:[-23,29]});
@@ -454,7 +485,7 @@ function ribbon(c,w){const v=[],ix=[],n=80;for(let i=0;i<=n;i++){const p=c.getPo
  const m=M.road.clone();m.side=THREE.DoubleSide;const r=new THREE.Mesh(geo,m);r.receiveShadow=true;way.add(r)}
 for(const s of [-1,1]){ribbon(ramp(s),2.6);
  const q=new THREE.Group();q.position.set(-44.6,0,s*30);way.add(q);for(const a of [-1.6,1.6])B(q,a,0,0,.18,3,.18,M.metal);label(q,'KELUAR · BANDAR IJAN',4.2,0,3,0,s<0?Math.PI:0,'#0d6b3f','#fff')}
-const hwy=[[makeAxia(),1],[makeTruck('ambulans'),1],[makeAxia('teksi'),-1],[makeTruck('bomba'),-1]].map(([o,dir],i)=>({o,dir,z:-55+i*33}));
+const hwy=[[makeAxia(),1],[makeTruck('ambulans'),1],[makeBus(),-1],[makeLorry(),1],[makeAxia('teksi'),-1],[makeTruck('bomba'),-1]].map(([o,dir],i)=>({o,dir,z:-58+i*23}));
 // siang / malam
 let night=null,fast={h:7,t:Date.now()};
 // masa: ikut jam phone, atau mod laju (1 hari = 4 minit)
@@ -615,12 +646,13 @@ function makeMoto(){const g=new THREE.Group();
  scene.add(g);return g}
 // ===== traffic: tak bertindih, simpang ikut giliran =====
 for(const c of cars)scene.remove(c.o);cars.length=0;
-for(let i=0;i<10;i++)cars.push({o:[()=>makeAxia(),()=>makeAxia('teksi'),()=>makeAxia(),()=>makeAxia('polis'),()=>makeTruck('ambulans'),()=>makeMoto(),()=>makeMoto()][i%7](),g:null});
+const trafficFleet=[makeAxia,()=>makeAxia('teksi'),makeAxia,()=>makeAxia('polis'),()=>makeTruck('ambulans'),makeMoto,makeMoto,makeLorry];
+for(let i=0;i<12;i++){const make=trafficFleet[i%trafficFleet.length];cars.push({o:make(),g:null,speed:make===makeMoto?4.1:make===makeLorry?2.8:3.5})}
 let phase=0;const green=v=>v?phase>=9&&phase<15:phase<6,amber=v=>v?phase>=15&&phase<16:phase>=6&&phase<7;
 const everyone=()=>[...cars,...riders].filter(c=>c.o.visible);
 // ada kereta di depan (atau di titik tu)?
 const blocked=(c,x,z,hx,hz,far=3)=>everyone().some(q=>{if(q===c)return false;const dx=q.o.position.x-x,dz=q.o.position.z-z,f=dx*hx+dz*hz;return f>.05&&f<far&&Math.abs(dx*hz-dz*hx)<1.15});
-const taken=(c,x,z)=>everyone().some(q=>q!==c&&Math.hypot(q.o.position.x-x,q.o.position.z-z)<2.6);
+const taken=(c,x,z)=>everyone().some(q=>{if(q===c)return false;const gap= Math.max(2.6,((c.o.userData.trafficLength||3.8)+(q.o.userData.trafficLength||3.8))*.34);return Math.hypot(q.o.position.x-x,q.o.position.z-z)<gap});
 function mayGo(c,hx,hz){const p=c.o.position,v=Math.abs(hz)>Math.abs(hx);if(blocked(c,p.x,p.z,hx,hz))return false;
  for(const n of nodes){const rel=(n.x-p.x)*hx+(n.z-p.z)*hz,side=Math.abs((n.x-p.x)*hz-(n.z-p.z)*hx);if(side>1.7||rel<3||rel>4)continue;
   if(!green(v))return false;n.in=(n.in||[]).filter(q=>q.c!==c&&q.c.o.visible&&Math.hypot(q.c.o.position.x-n.x,q.c.o.position.z-n.z)<4.2);
@@ -633,7 +665,7 @@ function put2(c){const p=spot(c.g,c.s,c.dir);c.o.position.set(p.x,.16,p.z);c.o.r
 function drive(dt){for(const c of cars){
  if(!c.g||c.g.parent!==roads||c.stuck>25){c.g=null;c.stuck=0;c.o.visible=false;const g=roads.children[Math.random()*roads.children.length|0];if(!g)continue;const L=g.userData.len,s=(Math.random()-.5)*L,dir=Math.random()<.5?1:-1,p=spot(g,s,dir);if(taken(c,p.x,p.z)||nodes.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<4.5))continue;Object.assign(c,{g,s,dir,last:null});put2(c)}
  const g=c.g,h=spot(g,c.s,c.dir);if(!mayGo(c,h.hx,h.hz)){c.stuck=(c.stuck||0)+dt;continue}
- let s=c.s+c.dir*dt*3.5;const end=g.userData.len/2;
+ let s=c.s+c.dir*dt*(c.speed||3.5);const end=g.userData.len/2;
  if(Math.abs(s)>end){const p=spot(g,c.s,-c.dir);if(taken(c,p.x,p.z)){c.stuck=(c.stuck||0)+dt;continue}c.dir*=-1;c.last=null;s=c.s}
  c.s=s;c.stuck=0;
  for(const n of nodes){const r=n.roads.find(r=>r[0]===g);if(!r||c.last===n||Math.abs(r[1]-c.s)>.3)continue;c.last=n;
