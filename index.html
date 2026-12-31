@@ -278,7 +278,7 @@ function yard(o,k){const d={house:[6.4,6.2,.3],wood:[6.4,7.2,.8],mosque:[8.2,7,0
  for(const s of [-1,1]){addBox(o,s*w/2,.42,cz,.06,.07,dp,M.white);addBox(o,s*(w/4+.45),.42,cz+dp/2,w/2-.9,.07,.06,M.white)}addBox(o,0,.42,cz-dp/2,w,.07,.06,M.white)}
 function makeTower(x,z){const g=new THREE.Group();g.position.set(x,0,z);if(TOWER)g.add(fit(TOWER,2.4,0));else addBox(g,0,0,0,2.4,3,2.4,M.white);buildings.add(g);return g}
 var nodes=[];const tag=(f,k)=>(...a)=>{const o=f(...a);trimStyle(o,k);yard(o,k);o.userData.make=[k,...a.slice(2)];return o};
-makeShop=tag(makeShop,'shop');makeTerrace=tag(makeTerrace,'house');makeWoodHouse=tag(makeWoodHouse,'wood');makeMosque=tag(makeMosque,'mosque');makeStation=tag(makeStation,'station');makePark=tag(makePark,'park');makeMall=tag(makeMall,'mall');makeSchool=tag(makeSchool,'school');makeTank=tag(makeTank,'tank');makeMarket=tag(makeMarket,'market');makeStadium=tag(makeStadium,'stadium');makePalm=tag(makePalm,'palm');makeTower=tag(makeTower,'tower');makeBroadleaf=tag(makeBroadleaf,'durian');
+makeShop=tag(makeShop,'shop');makeTerrace=tag(makeTerrace,'house');makeWoodHouse=tag(makeWoodHouse,'wood');makeMosque=tag(makeMosque,'mosque');makeStation=tag(makeStation,'station');makePark=tag(makePark,'park');makeMall=tag(makeMall,'mall');makeSchool=tag(makeSchool,'school');makeTank=tag(makeTank,'tank');makeMarket=tag(makeMarket,'market');makeStadium=tag(makeStadium,'stadium');makePalm=tag(makePalm,'palm');makeTower=tag(makeTower,'tower');makeBroadleaf=tag(makeBroadleaf,'durian');makeFuelStation=tag(makeFuelStation,'fuel');makeMamak=tag(makeMamak,'mamak');makeWorkshop=tag(makeWorkshop,'workshop');
 roadSegment(-1,0,'h',48);roadSegment(-1,12,'h',38);roadSegment(-1,-12,'h',38);roadSegment(-10,0,'v',24);roadSegment(12,0,'v',24);
 // Malay village and town blocks
 makeWoodHouse(-17,-20);makeWoodHouse(-17,19);makeWoodHouse(-5,19);
@@ -299,7 +299,7 @@ function tap(e){const r=renderer.domElement.getBoundingClientRect();pt.x=((e.cli
  if(active==='select'){if(hit.length)toast('Objek bandar dipilih');return}
  if(active==='delete'){if(hit.length){let o=hit[0].object;while(o.parent&&o.parent!==buildings&&o.parent!==roads&&o.parent!==nature)o=o.parent;if(o.parent)o.parent.remove(o);refresh();money+=100;stats();save();toast('Objek dipadam')}return}
  const floor=ray.intersectObject(ground);if(!floor.length)return;const p=floor[0].point,x=snap(p.x),z=snap(p.z);
- const make={house:[()=>makeTerrace(x,z,Math.floor(Math.random()*4)),650,4],wood:[()=>makeWoodHouse(x,z),550,4],mosque:[()=>makeMosque(x,z),1500,0],shop:[()=>makeShop(x,z),850,2],tree:[()=>makePalm(x,z,1),60,0],park:[()=>makePark(x,z),300,0],menara:[()=>makeTower(x,z),400,0],mall:[()=>makeMall(x,z),2500,0],sekolah:[()=>makeSchool(x,z),1500,0],tangki:[()=>makeTank(x,z),600,0],pasar:[()=>makeMarket(x,z),500,0],stadium:[()=>makeStadium(x,z),3000,0],lampu:[()=>makeLight(x,z),150,0],bomba:[()=>makeStation(x,z,'bomba'),900,0],polis:[()=>makeStation(x,z,'polis'),900,0],hospital:[()=>makeStation(x,z,'hospital'),1200,0],durian:[()=>makeBroadleaf(x,z,1),80,0]}[active];
+ const make={house:[()=>makeTerrace(x,z,Math.floor(Math.random()*4)),650,4],wood:[()=>makeWoodHouse(x,z),550,4],mosque:[()=>makeMosque(x,z),1500,0],shop:[()=>makeShop(x,z),850,2],fuel:[()=>makeFuelStation(x,z),1800,0],mamak:[()=>makeMamak(x,z),1100,2],workshop:[()=>makeWorkshop(x,z),1250,1],tree:[()=>makePalm(x,z,1),60,0],park:[()=>makePark(x,z),300,0],menara:[()=>makeTower(x,z),400,0],mall:[()=>makeMall(x,z),2500,0],sekolah:[()=>makeSchool(x,z),1500,0],tangki:[()=>makeTank(x,z),600,0],pasar:[()=>makeMarket(x,z),500,0],stadium:[()=>makeStadium(x,z),3000,0],lampu:[()=>makeLight(x,z),150,0],bomba:[()=>makeStation(x,z,'bomba'),900,0],polis:[()=>makeStation(x,z,'polis'),900,0],hospital:[()=>makeStation(x,z,'hospital'),1200,0],durian:[()=>makeBroadleaf(x,z,1),80,0]}[active];
  if(active==='road')return;
  else{const o=make[0]();if(clash(rectOf(o),o)){o.parent.remove(o);return toast('Tak boleh, bertindih')}money-=make[1];pop+=make[2]}
  refresh();
@@ -500,9 +500,20 @@ function clockLight(){const h=hourNow(),ramp=(a,b)=>THREE.MathUtils.smoothstep(h
  scene.children.forEach(o=>{if(o.isLight){o.userData.day??=o.intensity;o.intensity=o.userData.day*(1-.78*dark)}});
  glow.emissiveIntensity=1.1*dark;for(const m of neon)m.emissiveIntensity=.8*dark;for(const q of signs||[])q.m.map=dark>.5?q.night:q.day;bulbMat.emissiveIntensity=1.2*dark;poolMat.opacity=.45*dark;
  if(badge){const s=(dark>.5?'🌙 ':'☀️ ')+String(h|0).padStart(2,'0')+':'+String((h%1)*60|0).padStart(2,'0')+(fast?' ⏩':'');if(badge.textContent!==s)badge.textContent=s}}
+
+// ===== PHASE 5: Malaysian town landmarks =====
+function makeFuelStation(x,z){const g=G(x,z);B(g,0,0,0,10,.16,8,M.concrete);B(g,0,2.8,-1.2,9,.35,5.8,C.te);B(g,0,3.02,-1.2,8.7,.12,5.5,M.white);
+ for(const xx of [-3.4,3.4]){B(g,xx,1.4,-1.2,.22,2.8,.22,M.white);B(g,xx,1.4,-3.35,.22,2.8,.22,M.white)}
+ for(const xx of [-2.3,2.3]){B(g,xx,.65,.2,.9,1.3,.7,C.r);B(g,xx,.7,.58,.65,.48,.05,M.white);B(g,xx,.35,-.25,.12,.45,.12,C.d)}
+ B(g,0,.7,3,5.5,1.4,2.1,C.w);B(g,0,1.55,3,5.7,.18,2.3,C.r);label(g,'STESEN MINYAK',3,0,2.42,4.08,0,'#fff','#176b68');return g}
+function makeMamak(x,z){const g=G(x,z);B(g,0,0,0,6.4,.16,5.2,M.concrete);B(g,0,1.4,-.5,5.8,2.7,4.3,C.y);B(g,0,2.95,-.5,6,.22,4.5,C.r);B(g,0,1.35,1.7,5.6,1.6,.08,M.glass);B(g,0,2.28,1.78,5.9,.48,.12,C.g);label(g,'MAMAK 24 JAM',3,0,2.3,1.9,0,'#fff','#17623c');
+ for(const xx of [-1.7,0,1.7]){B(g,xx,.28,2.55,.8,.08,.8,C.br);B(g,xx,.1,2.55,.08,.3,.08,C.d)}
+ for(const xx of [-2.3,2.3])B(g,xx,.7,-2.72,.1,1.2,.1,M.white);return g}
+function makeWorkshop(x,z){const g=G(x,z);B(g,0,0,0,7,.16,6,M.concrete);B(g,0,1.5,-.4,6.5,2.8,5.2,C.gr);B(g,0,2.95,-.4,6.8,.25,5.5,C.d);B(g,0,1.15,2.25,3.4,2.1,.12,C.d);B(g,0,1.05,2.34,2.5,1.55,.06,C.y);B(g,-2.2,1.1,2.28,.1,2,.1,C.r);B(g,2.2,1.1,2.28,.1,2,.1,C.r);label(g,'BENGKEL',3,0,2.32,2.48,0,'#fff','#343a40');return g}
+
 // menu ikut kelas
-const cats={Alat:['select','road','delete','kosong'],Kediaman:['house','wood'],Kerajaan:['bomba','polis','hospital','sekolah','tangki'],Komersial:['shop','mall','pasar'],Awam:['mosque','stadium','park','menara'],Tumbuhan:['tree','durian']};
-const extra={mall:'🏬 Mall',sekolah:'🏫 Sekolah',tangki:'🗼 Tangki',pasar:'⛺ Pasar Malam',stadium:'🏟️ Stadium',menara:'🛟 Menara',kosong:'🧹 Kosongkan'};
+const cats={Alat:['select','road','delete','kosong'],Kediaman:['house','wood'],Kerajaan:['bomba','polis','hospital','sekolah','tangki'],Komersial:['shop','mall','pasar','fuel','mamak','workshop'],Awam:['mosque','stadium','park','menara'],Tumbuhan:['tree','durian']};
+const extra={mall:'🏬 Mall',sekolah:'🏫 Sekolah',tangki:'🗼 Tangki',pasar:'⛺ Pasar Malam',fuel:'⛽ Stesen Minyak',mamak:'🍜 Kedai Mamak',workshop:'🔧 Bengkel',stadium:'🏟️ Stadium',menara:'🛟 Menara',kosong:'🧹 Kosongkan'};
 const bar=document.querySelector('.tool').parentElement,all={};document.querySelectorAll('.tool').forEach(b=>all[b.dataset.tool]=b);
 for(const [t,v] of Object.entries(extra)){const b=document.createElement('button');b.className='tool';b.dataset.tool=t;const [i,...n]=v.split(' ');b.innerHTML=`<span class="ico">${i}</span>${n.join(' ')}`;b.onclick=t==='kosong'?clearTown:()=>setTool(t);all[t]=b}
 const tabs=document.createElement('div'),row=document.createElement('div');tabs.style.cssText=row.style.cssText='display:flex;gap:6px;overflow-x:auto';tabs.style.marginBottom='6px';
@@ -738,7 +749,7 @@ function bakeShades(){shades.clear();const l=[...buildings.children,...nature.ch
 function movingShades(){let n=0;for(const c of [...cars,...riders,...hwy])if(c.o.visible&&n<200){const p=c.o.position;place2(moving2,n++,p.x-.15,.18,p.z-.1,2.9,1.7,c.o.rotation.y)}
  for(const w of walkers)if(w.o.visible&&n<200){const p=w.o.position,s=w.size>1?1.6:.75;place2(moving2,n++,p.x,.13,p.z,s,s)}moving2.count=n;moving2.instanceMatrix.needsUpdate=true}
 // ===== auto save =====
-const KEY='ijanCityLayout',makers={shop:makeShop,house:makeTerrace,wood:makeWoodHouse,mosque:makeMosque,station:makeStation,park:makePark,mall:makeMall,school:makeSchool,tank:makeTank,market:makeMarket,stadium:makeStadium,palm:makePalm,tower:makeTower,durian:makeBroadleaf};
+const KEY='ijanCityLayout',makers={shop:makeShop,house:makeTerrace,wood:makeWoodHouse,mosque:makeMosque,station:makeStation,park:makePark,mall:makeMall,school:makeSchool,tank:makeTank,market:makeMarket,stadium:makeStadium,palm:makePalm,tower:makeTower,durian:makeBroadleaf,fuel:makeFuelStation,mamak:makeMamak,workshop:makeWorkshop};
 const r2=n=>Math.round(n*100)/100;let lastSave='';
 function saveTown(){if(drag)return;const data=JSON.stringify({b:[...buildings.children,...nature.children].filter(o=>o.userData.make).map(o=>{const [k,...a]=o.userData.make;return[k,r2(o.position.x),r2(o.position.z),r2(o.rotation.y),...a]}),r:roads.children.map(g=>[r2(g.position.x),r2(g.position.z),r2(g.rotation.y),r2(g.userData.len)])});
  if(data!==lastSave){try{localStorage.setItem(KEY,data);lastSave=data;save()}catch(e){}}}
