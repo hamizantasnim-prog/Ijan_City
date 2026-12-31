@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v19</div>
+<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v20</div>
 <div class="topbar">
  <div class="brand"><strong>IJAN CITY BUILDER</strong><small>EDISI MAINAN MALAYSIA · ENVIRONMENT V2</small></div>
  <div class="stats"><span>🪙 <b id="money">12,500</b></span><span>👨‍👩‍👧 <b id="people">128</b></span><span>⭐ <b>1</b></span></div>
@@ -74,6 +74,7 @@ const loadGLB=async n=>{try{return(await new GLTFLoader().loadAsync(n+'.glb')).s
 const [CAR,SHOP,STALL]=await Promise.all(['kereta','kedai','gerai'].map(loadGLB));
 const TOWER=await loadGLB('menara');let PAINT=null,WHITEWOOD=null;
 if(TOWER)TOWER.traverse(m=>{if(!m.isMesh)return;if(/_Paint$/.test(m.material.name))PAINT=m.material;if(/WhiteWood/.test(m.material.name))WHITEWOOD=m.material});
+const [MAN,WOMAN,BOY,GIRL]=await Promise.all(['lelaki','wanita','budak_l','budak_p'].map(loadGLB));const PEOPLE=!!(MAN&&WOMAN&&BOY&&GIRL);
 function fit(src,width,ry){const w=new THREE.Group(),o=src.clone(true);o.rotation.y=ry;w.add(o);let b=new THREE.Box3().setFromObject(w);o.scale.setScalar(width/(b.max.x-b.min.x));b=new THREE.Box3().setFromObject(w);o.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);o.traverse(m=>{if(m.isMesh){m.castShadow=!m.material.transparent;m.receiveShadow=true}});return w}
 const paints=new Map(),neon=[];
 function glbCar(color){const c=fit(CAR,3.65,Math.PI/2);c.scale.z=.93;c.traverse(m=>{if(!m.isMesh)return;if(/Paint/.test(m.material.name)){const k=color+m.material.name;if(!paints.has(k)){const p=m.material.clone();p.map=null;p.color.set(color);paints.set(k,p)}m.material=paints.get(k)}else m.castShadow=false});return c}
@@ -336,7 +337,15 @@ function pattern(base,cols,diamond){const t=canvasTexture((c,w,h)=>{c.fillStyle=
 const wear={plain:[0xa9c8ea,0x8e3218,0x2f6b4f,0x7b4a9e,0xd9a441,0x1f4e79,0xc65b7c,0x3f8f8a,0xe8e2d4].map(c=>mat(c)),print:null};
 const P={blue:mat(0xbfe0f5),songket:pattern('#d9b978',['#8a4a62','#f3e0ae'],true),floral:pattern('#eef4ee',['#e05a86','#f08fb0','#7fae7a']),pink:mat(0xeea2b4),sky:mat(0xa9cbee),rust:mat(0x8e3218),check:pattern('#a83a36',['#6f1f28','#c98a5a'],true),skin:mat(0xf2b98a),black:mat(0x222226),brown:mat(0x6b432f),blush:mat(0xe98b86)};
 wear.print=[['#eef4ee',['#e05a86','#f08fb0','#7fae7a']],['#e8eefc',['#3f5fbf','#8aa4e8','#7fae7a']],['#fff3e0',['#d9772b','#b5443c','#6f9a4c']],['#f1e6f6',['#7b4a9e','#c38ad0','#4f8f7a']]].map(([b,c])=>pattern(b,c));
-function makePerson(female,kid){
+const tints=new Map();
+function tinted(base,like){const k=base.uuid+like.uuid;if(!tints.has(k)){const m=base.clone();m.color.copy(like.color);if(like.map){m.map=like.map;like.map.wrapS=like.map.wrapT=THREE.RepeatWrapping;like.map.needsUpdate=true}tints.set(k,m)}return tints.get(k)}
+const hairMat=mat(0x241a16);
+function glbPerson(female,kid){const g=new THREE.Group(),r=a=>a[Math.random()*a.length|0],cloth=r(female&&!kid?wear.print:wear.plain),veil=female&&kid?hairMat:r(wear.plain),m=(female?(kid?GIRL:WOMAN):(kid?BOY:MAN)).clone(true);
+ m.userData.baked=true;m.traverse(c=>{if(!c.isMesh)return;const n=c.material.name;if(n==='cloth'||n==='sleeve')c.material=tinted(c.material,cloth);else if(n==='veil')c.material=tinted(c.material,veil)});g.add(m);
+ if(!female){addCylinder(g,0,.62,0,.19,.23,.48,kid?P.check:P.songket,20).scale.z=.78;addCylinder(g,0,kid?1.95:1.99,-.01,kid?.16:.125,kid?.17:.135,kid?.19:.17,P.black,20)}
+ else if(kid)addCylinder(g,0,.92,0,.18,.3,.2,P.sky,20).scale.z=.8;
+ g.userData.limbs=female?[]:['legL','legR','armL','armR'].map(n=>m.getObjectByName(n)).filter(Boolean);g.scale.setScalar(kid?.38:.55);scene.add(g);return g}
+function makePerson(female,kid){if(PEOPLE)return glbPerson(female,kid);
  const r=a=>a[Math.random()*a.length|0],cloth=r(female&&!kid?wear.print:wear.plain),veil=r(wear.plain);
  const g=new THREE.Group(),limbs=[];
  function limb(x,y,len,r,m,foot){const p=new THREE.Group();p.position.set(x,y,0);addCylinder(p,0,-len,0,r,r*1.1,len,m,12);addSphere(p,0,-len,foot?.06:0,r*1.15,foot?.07:r,foot?r*1.8:r,foot||P.skin);g.add(p);limbs.push(p)}
@@ -636,7 +645,7 @@ function walk(w,dt,t){const o=w.o,p=o.position,legs=o.userData.limbs;
  o.visible=w.near!==false;
  if(!w.path){if(budget<=0||!buildings.children.length)return;budget--;w.home=pick(w);w.path=astar(cell(p),cell(door(w.home)));w.i=0;if(!w.path){spawnPoint(p);w.wait=1}return}
  const n=w.path[w.i];
- if(!n){if(w.home.parent===buildings&&w.home.userData.wood&&legs.length===4&&Math.random()<.5){w.sit=true;w.wait=7;o.position.copy(w.home.localToWorld(new THREE.Vector3(.2,.46,3.05)));o.rotation.set(0,w.home.rotation.y,0);legs.slice(0,2).forEach(l=>l.rotation.x=-1.45)}else{o.visible=false;w.wait=(w.long?25:4)+Math.random()*6}w.path=w.sit?w.path:null;return}
+ if(!n){if(w.home.parent===buildings&&w.home.userData.wood&&legs.length===4&&Math.random()<.5){w.sit=true;w.wait=7;o.position.copy(w.home.localToWorld(new THREE.Vector3(.2,PEOPLE?.25:.46,3.05)));o.rotation.set(0,w.home.rotation.y,0);legs.slice(0,2).forEach(l=>l.rotation.x=-1.45)}else{o.visible=false;w.wait=(w.long?25:4)+Math.random()*6}w.path=w.sit?w.path:null;return}
  const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz),step=dt*.9;if(d<=step){p.x=n.x;p.z=n.z;w.i++}else{p.x+=dx/d*step;p.z+=dz/d*step;o.rotation.y=Math.atan2(dx,dz)}
  p.y=.1+Math.abs(Math.sin(t*7+w.p))*.03;legs.forEach((l,i)=>l.rotation.x=Math.sin(t*7+w.p)*(i%2?.4:-.4))}
 // ===== motosikal + penunggang =====
@@ -646,7 +655,7 @@ function makeMoto(){const g=new THREE.Group();
  addBox(g,0,.22,0,.55,.24,.2,P.black);addBox(g,.18,.36,0,.55,.2,.26,red).rotation.z=.35;addBox(g,-.28,.44,0,.6,.14,.24,red).rotation.z=.12;addBox(g,-.2,.57,0,.62,.08,.2,P.black);
  addBox(g,.45,.55,0,.2,.28,.26,red).rotation.z=-.3;addBox(g,.55,.68,0,.08,.1,.16,M.white);addBox(g,.38,.82,0,.07,.06,.52,P.black);addBox(g,.55,.43,0,.3,.07,.16,red);
  addBox(g,-.66,.66,0,.34,.3,.38,P.black);for(const s of [-1,1]){addBox(g,.02,.36,s*.14,.34,.05,.01,M.white);addBox(g,-.25,.2,s*.16,.5,.09,.07,M.metal)}
- for(const x of [.1,-.3]){const p=makePerson(false);p.position.set(x,.27,0);p.rotation.y=Math.PI/2;p.userData.limbs.forEach((l,i)=>l.rotation.x=i<2?-1.45:-.7);addSphere(p,0,1.76,-.02,.43,.36,.43,helmet);g.add(p)}
+ for(const x of [.1,-.3]){const p=makePerson(false);p.position.set(x,PEOPLE?.06:.27,0);p.rotation.y=Math.PI/2;p.userData.limbs.forEach((l,i)=>l.rotation.x=i<2?-1.45:-.7);addSphere(p,0,PEOPLE?1.96:1.76,-.02,PEOPLE?.18:.43,PEOPLE?.17:.36,PEOPLE?.2:.43,helmet);g.add(p)}
  scene.add(g);return g}
 // ===== traffic: tak bertindih, simpang ikut giliran =====
 for(const c of cars)scene.remove(c.o);cars.length=0;
