@@ -353,7 +353,9 @@ function skinData(src,female){if(rigCache.has(src))return rigCache.get(src);src.
    else if(ax>.2&&y>.8&&y<1.66){const up=L?6:8,k2=1-ss(y,1.15,1.29);if(y>1.4){a=0;b=up;k=ss(ax,.18,.27)}else{a=up;b=up+1;k=k2}}
    else if(y<1.04){const th=L?2:4,low=1-ss(y,.46,.6),hip=ss(y,.86,1.04);
     if(female){a=0;b=low>.5?th+1:th;k=(1-hip)*.75*ss(ax,0,.07)}else if(y>.75){a=th;b=0;k=hip}else{a=th;b=th+1;k=low}}
-   ix.set([a,b,0,0],i*4);wt.set([1-k,k,0,0],i*4);
+   // Elakkan mesh badan tertarik/terkoyak pada sambungan tangan dan pinggang.
+   // Kekalkan setiap bahagian model pada tulang utama; bentuk asal GLB tidak berubah.
+   ix.set([0,0,0,0],i*4);wt.set([1,0,0,0],i*4);
    if(face&&z>.03&&ax<.075){if(y>1.8&&y<1.89)smile[i*3+1]=.016*ss(ax,.01,.04);if(y>1.9&&y<1.965&&ax>.012)blink[i*3+1]=-.022;if(y>1.76&&y<1.845)talk[i*3+1]=-.02}}
   geo.setAttribute('skinIndex',new THREE.BufferAttribute(ix,4));geo.setAttribute('skinWeight',new THREE.BufferAttribute(wt,4));
   if(face){geo.morphAttributes.position=[smile,blink,talk].map(m=>new THREE.BufferAttribute(m,3));geo.morphTargetsRelative=true}
