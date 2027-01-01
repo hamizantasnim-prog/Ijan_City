@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v20</div>
+<div id="game"></div><div id="loading">IJAN CITY BUILDER · EDISI MAINAN MALAYSIA · v23</div>
 <div class="topbar">
  <div class="brand"><strong>IJAN CITY BUILDER</strong><small>EDISI MAINAN MALAYSIA · ENVIRONMENT V2</small></div>
  <div class="stats"><span>🪙 <b id="money">12,500</b></span><span>👨‍👩‍👧 <b id="people">128</b></span><span>⭐ <b>1</b></span></div>
@@ -75,6 +75,9 @@ const [CAR,SHOP,STALL]=await Promise.all(['kereta','kedai','gerai'].map(loadGLB)
 const TOWER=await loadGLB('menara');let PAINT=null,WHITEWOOD=null;
 if(TOWER)TOWER.traverse(m=>{if(!m.isMesh)return;if(/_Paint$/.test(m.material.name))PAINT=m.material;if(/WhiteWood/.test(m.material.name))WHITEWOOD=m.material});
 const [MAN,WOMAN,BOY,GIRL]=await Promise.all(['lelaki','wanita','budak_l','budak_p'].map(loadGLB));const PEOPLE=!!(MAN&&WOMAN&&BOY&&GIRL);
+// model abaya asal: disamakan tinggi, tekstur dikekalkan
+const loadAsal=async n=>{const a=await loadGLB(n);if(!a)return null;const w=new THREE.Group(),k=2.09/1.91;a.scale.setScalar(k);a.position.y=.96*k;a.traverse(m=>{if(m.isMesh){m.material.name='asal';if(!m.material.roughnessMap)m.material.roughness=.75}});w.add(a);return w};
+const [ABAYA,LELAKI]=await Promise.all(['abaya','lelaki_asal'].map(loadAsal));
 function fit(src,width,ry){const w=new THREE.Group(),o=src.clone(true);o.rotation.y=ry;w.add(o);let b=new THREE.Box3().setFromObject(w);o.scale.setScalar(width/(b.max.x-b.min.x));b=new THREE.Box3().setFromObject(w);o.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);o.traverse(m=>{if(m.isMesh){m.castShadow=!m.material.transparent;m.receiveShadow=true}});return w}
 const paints=new Map(),neon=[];
 function glbCar(color){const c=fit(CAR,3.65,Math.PI/2);c.scale.z=.93;c.traverse(m=>{if(!m.isMesh)return;if(/Paint/.test(m.material.name)){const k=color+m.material.name;if(!paints.has(k)){const p=m.material.clone();p.map=null;p.color.set(color);paints.set(k,p)}m.material=paints.get(k)}else m.castShadow=false});return c}
@@ -337,10 +340,47 @@ function pattern(base,cols,diamond){const t=canvasTexture((c,w,h)=>{c.fillStyle=
 const wear={plain:[0xa9c8ea,0x8e3218,0x2f6b4f,0x7b4a9e,0xd9a441,0x1f4e79,0xc65b7c,0x3f8f8a,0xe8e2d4].map(c=>mat(c)),print:null};
 const P={blue:mat(0xbfe0f5),songket:pattern('#d9b978',['#8a4a62','#f3e0ae'],true),floral:pattern('#eef4ee',['#e05a86','#f08fb0','#7fae7a']),pink:mat(0xeea2b4),sky:mat(0xa9cbee),rust:mat(0x8e3218),check:pattern('#a83a36',['#6f1f28','#c98a5a'],true),skin:mat(0xf2b98a),black:mat(0x222226),brown:mat(0x6b432f),blush:mat(0xe98b86)};
 wear.print=[['#eef4ee',['#e05a86','#f08fb0','#7fae7a']],['#e8eefc',['#3f5fbf','#8aa4e8','#7fae7a']],['#fff3e0',['#d9772b','#b5443c','#6f9a4c']],['#f1e6f6',['#7b4a9e','#c38ad0','#4f8f7a']]].map(([b,c])=>pattern(b,c));
+// ===== rangka (linear blend skinning), two-bone IK, blendshape muka =====
+const LEG=.43,SHIN=.45,rigCache=new Map(),wires=[],adults=[];
+const ss=(x,a,b)=>THREE.MathUtils.smoothstep(x,a,b);
+function skinData(src,female){if(rigCache.has(src))return rigCache.get(src);src.updateMatrixWorld(true);const parts=[];
+ src.traverse(c=>{if(!c.isMesh)return;const geo=c.geometry.clone().applyMatrix4(c.matrixWorld),p=geo.attributes.position,n=p.count,ix=new Uint16Array(n*4),wt=new Float32Array(n*4),face=c.material.name==='orig'||c.material.name==='asal';
+  const smile=new Float32Array(n*3),blink=new Float32Array(n*3),talk=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(x),L=x<0;let a=0,b=0,k=0;
+   if(y>1.74)a=b=1;
+   else if(female&&x<-.19&&y>.6&&y<.82){a=b=7}
+   else if(ax>.2&&y>.8&&y<1.66){const up=L?6:8,k2=1-ss(y,1.15,1.29);if(y>1.4){a=0;b=up;k=ss(ax,.18,.27)}else{a=up;b=up+1;k=k2}}
+   else if(y<1.04){const th=L?2:4,low=1-ss(y,.46,.6),hip=ss(y,.86,1.04);
+    if(female){a=0;b=low>.5?th+1:th;k=(1-hip)*.75*ss(ax,0,.07)}else if(y>.75){a=th;b=0;k=hip}else{a=th;b=th+1;k=low}}
+   ix.set([a,b,0,0],i*4);wt.set([1-k,k,0,0],i*4);
+   if(face&&z>.03&&ax<.075){if(y>1.8&&y<1.89)smile[i*3+1]=.016*ss(ax,.01,.04);if(y>1.9&&y<1.965&&ax>.012)blink[i*3+1]=-.022;if(y>1.76&&y<1.845)talk[i*3+1]=-.02}}
+  geo.setAttribute('skinIndex',new THREE.BufferAttribute(ix,4));geo.setAttribute('skinWeight',new THREE.BufferAttribute(wt,4));
+  if(face){geo.morphAttributes.position=[smile,blink,talk].map(m=>new THREE.BufferAttribute(m,3));geo.morphTargetsRelative=true}
+  parts.push({geo,mat:c.material})});
+ rigCache.set(src,parts);return parts}
+function rigged(src,female,paint){const root=new THREE.Group(),bones=[],B=(parent,x,y)=>{const b=new THREE.Bone();b.position.set(x,y,0);parent.add(b);bones.push(b);return b};
+ const hips=B(root,0,.96),head=B(hips,0,.78),tL=B(hips,-.09,0),sL=B(tL,0,-LEG),tR=B(hips,.09,0),sR=B(tR,0,-LEG),uL=B(hips,-.23,.61);B(uL,-.04,-.35);const uR=B(hips,.23,.61);B(uR,.04,-.35);
+ root.updateMatrixWorld(true);const skel=new THREE.Skeleton(bones),faces=[];
+ for(const {geo,mat:m} of skinData(src,female)){const mm=paint(m),s=new THREE.SkinnedMesh(geo,mm);root.add(s);s.bind(skel,new THREE.Matrix4());s.frustumCulled=false;s.castShadow=true;if(s.morphTargetInfluences)faces.push(s);
+  const w=new THREE.SkinnedMesh(geo,wireMat);root.add(w);w.bind(skel,new THREE.Matrix4());w.frustumCulled=false;w.visible=wireOn;wires.push(w);if(s.morphTargetInfluences)w.morphTargetInfluences=s.morphTargetInfluences}
+ root.userData.baked=true;return{root,head,limbs:[tL,tR,uL,uR],knees:[sL,sR],faces,seed:Math.random()*9}}
+const wireMat=new THREE.MeshBasicMaterial({color:0x35f0c0,wireframe:true});let wireOn=false;
+// two-bone IK: letak tapak kaki, kira sudut pangkal paha dan lutut
+function legIK(thigh,knee,z,y){const d=Math.min(Math.hypot(z,y),LEG+SHIN-.001),c=v=>Math.acos(THREE.MathUtils.clamp(v,-1,1));
+ thigh.rotation.x=-(Math.atan2(z,-y)+c((LEG*LEG+d*d-SHIN*SHIN)/(2*LEG*d)));knee.rotation.x=Math.PI-c((LEG*LEG+SHIN*SHIN-d*d)/(2*LEG*SHIN))}
+const last=new WeakMap();
+function animatePeople(t){for(const w of walkers){if(!w.o.visible)continue;const sit=w.wait>0&&w.sit;
+  for(const o of w.size>1?w.o.children:[w.o]){const r=o.userData.rig;if(!r)continue;
+   if(sit)r.knees.forEach(k=>k.rotation.x=1.45);else{const q=w.o.position,prev=last.get(o),moved=prev&&Math.hypot(q.x-prev.x,q.z-prev.z)>.002;last.set(o,{x:q.x,z:q.z});
+    r.knees.forEach((k,i)=>{const ph=t*7+w.p+(1-i)*Math.PI;legIK(r.limbs[i],k,moved?.2*Math.sin(ph):0,moved?-.875+.09*Math.max(0,Math.cos(ph)):-.879)})}
+   const u=t+r.seed;for(const f of r.faces){const m=f.morphTargetInfluences;m[0]=Math.max(0,Math.sin(u*.7));m[1]=u%3.2<.14?1:0;m[2]=w.wait>0||Math.sin(u*.4)>.8?Math.abs(Math.sin(u*9))*.8:0}}}}
 const tints=new Map();
 function tinted(base,like){const k=base.uuid+like.uuid;if(!tints.has(k)){const m=base.clone();m.color.copy(like.color);if(like.map){m.map=like.map;like.map.wrapS=like.map.wrapT=THREE.RepeatWrapping;like.map.needsUpdate=true}tints.set(k,m)}return tints.get(k)}
 const hairMat=mat(0x241a16);
-function glbPerson(female,kid){const g=new THREE.Group(),r=a=>a[Math.random()*a.length|0],cloth=r(female&&!kid?wear.print:wear.plain),veil=female&&kid?hairMat:r(wear.plain),m=(female?(kid?GIRL:WOMAN):(kid?BOY:MAN)).clone(true);
+function glbPerson(female,kid){if(!kid){const g=new THREE.Group(),r=a=>a[Math.random()*a.length|0],cloth=r(female?wear.print:wear.plain),veil=r(wear.plain);
+ const rg=rigged(female?(ABAYA||WOMAN):(LELAKI||MAN),female,m=>{if(m.name==='asal')return m;const n=m.name,c=n==='cloth'||n==='sleeve'?tinted(m,cloth):n==='veil'?tinted(m,veil):m;c.roughness=n==='orig'?.55:n==='shoe'?.35:.82;return c});g.add(rg.root);
+ if(!female&&!LELAKI){addCylinder(g,0,.62,0,.19,.23,.48,P.songket,20).scale.z=.78;const cap=new THREE.Mesh(new THREE.CylinderGeometry(.125,.135,.17,20),P.black);cap.position.set(0,.34,-.01);rg.head.add(cap)}
+ g.userData.rig=rg;g.userData.limbs=rg.limbs;g.scale.setScalar(.55);scene.add(g);return g}const g=new THREE.Group(),r=a=>a[Math.random()*a.length|0],cloth=r(female&&!kid?wear.print:wear.plain),veil=female&&kid?hairMat:r(wear.plain),m=(female?(kid?GIRL:WOMAN):(kid?BOY:MAN)).clone(true);
  m.userData.baked=true;m.traverse(c=>{if(!c.isMesh)return;const n=c.material.name;if(n==='cloth'||n==='sleeve')c.material=tinted(c.material,cloth);else if(n==='veil')c.material=tinted(c.material,veil)});g.add(m);
  if(!female){addCylinder(g,0,.62,0,.19,.23,.48,kid?P.check:P.songket,20).scale.z=.78;addCylinder(g,0,kid?1.95:1.99,-.01,kid?.16:.125,kid?.17:.135,kid?.19:.17,P.black,20)}
  else if(kid)addCylinder(g,0,.92,0,.18,.3,.2,P.sky,20).scale.z=.8;
@@ -655,7 +695,7 @@ function makeMoto(){const g=new THREE.Group();
  addBox(g,0,.22,0,.55,.24,.2,P.black);addBox(g,.18,.36,0,.55,.2,.26,red).rotation.z=.35;addBox(g,-.28,.44,0,.6,.14,.24,red).rotation.z=.12;addBox(g,-.2,.57,0,.62,.08,.2,P.black);
  addBox(g,.45,.55,0,.2,.28,.26,red).rotation.z=-.3;addBox(g,.55,.68,0,.08,.1,.16,M.white);addBox(g,.38,.82,0,.07,.06,.52,P.black);addBox(g,.55,.43,0,.3,.07,.16,red);
  addBox(g,-.66,.66,0,.34,.3,.38,P.black);for(const s of [-1,1]){addBox(g,.02,.36,s*.14,.34,.05,.01,M.white);addBox(g,-.25,.2,s*.16,.5,.09,.07,M.metal)}
- for(const x of [.1,-.3]){const p=makePerson(false);p.position.set(x,PEOPLE?.06:.27,0);p.rotation.y=Math.PI/2;p.userData.limbs.forEach((l,i)=>l.rotation.x=i<2?-1.45:-.7);addSphere(p,0,PEOPLE?1.96:1.76,-.02,PEOPLE?.18:.43,PEOPLE?.17:.36,PEOPLE?.2:.43,helmet);g.add(p)}
+ for(const x of [.1,-.3]){const p=makePerson(false);p.position.set(x,PEOPLE?.06:.27,0);p.rotation.y=Math.PI/2;p.userData.limbs.forEach((l,i)=>l.rotation.x=i<2?-1.45:-.7);p.userData.rig?.knees.forEach(k=>k.rotation.x=1.35);addSphere(p,0,PEOPLE?1.96:1.76,-.02,PEOPLE?.18:.43,PEOPLE?.17:.36,PEOPLE?.2:.43,helmet);g.add(p)}
  scene.add(g);return g}
 // ===== traffic: tak bertindih, simpang ikut giliran =====
 for(const c of cars)scene.remove(c.o);cars.length=0;
@@ -774,10 +814,17 @@ setInterval(()=>{if(fast){const day=Math.floor((fast.h+(Date.now()-fast.t)/10000
  const txt=(p.name==='Syuruk'?'🌤️ Pagi':'🕌 Waktu '+p.name)+' · '+plan(kid).t.replace(/^\S+ /,'');if(bubble.textContent!==txt)bubble.textContent=txt;
  if(lastPrayer&&lastPrayer!==p.name&&p.name!=='Syuruk'){toast('Masuk waktu '+p.name);azan()}lastPrayer=p.name},1000);
 for(const c of [...cars,...riders,...hwy])bake(c.o);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;sun.castShadow=true;
+// PCF shadow: hanya orang dewasa buat bayang, kawasan ikut kamera
+let shadowTick=0;const sunOff=sun.position.clone();
+function pcf(){if(shadowTick++%60===0)scene.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.castShadow=false});
+ sun.target.position.copy(controls.target);sun.position.copy(controls.target).add(sunOff)}
+for(const [k,v] of Object.entries({left:-24,right:24,top:24,bottom:-24}))sun.shadow.camera[k]=v;sun.shadow.camera.far=300;sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.bias=-.0005;sun.shadow.camera.updateProjectionMatrix();scene.add(sun.target);
+const wb=document.createElement('button');wb.textContent='🕸️';wb.style.cssText='position:fixed;left:10px;top:325px;z-index:20;border:2px solid #fff;border-radius:50%;width:42px;height:42px;font-size:19px;background:#fff6e8;opacity:.5';wb.onclick=()=>{wireOn=!wireOn;for(const w of wires)w.visible=wireOn;wb.style.opacity=wireOn?1:.5};document.body.appendChild(wb);
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);controls.update();
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;syncPeople();
- sim(dt);for(const w of walkers)walk(w,dt,t);traffic(dt,t);highway(dt);movingShades();
+ sim(dt);for(const w of walkers)walk(w,dt,t);traffic(dt,t);highway(dt);movingShades();animatePeople(t);pcf();
  gridLines.visible=!!drag||!!moving||!!line||!["select","delete"].includes(active);effects(t)}
 animate();
 </script>
