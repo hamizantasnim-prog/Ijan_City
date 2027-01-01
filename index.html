@@ -76,7 +76,7 @@ const [CAR,SHOP,STALL]=await Promise.all(['kereta','kedai','gerai'].map(loadGLB)
 const TOWER=await loadGLB('menara');let PAINT=null,WHITEWOOD=null;
 if(TOWER)TOWER.traverse(m=>{if(!m.isMesh)return;if(/_Paint$/.test(m.material.name))PAINT=m.material;if(/WhiteWood/.test(m.material.name))WHITEWOOD=m.material});
 const [BOY,GIRL]=await Promise.all(['budak_l','budak_p'].map(loadGLB));
-const loadAsal=async n=>{const a=await loadGLB(n);if(!a)return null;const w=new THREE.Group(),k=2.09/1.91;a.scale.setScalar(k);a.position.y=.96*k;a.traverse(m=>{if(m.isMesh){m.material.name='asal';if(!m.material.roughnessMap)m.material.roughness=.75}});w.add(a);return w};
+const loadAsal=async n=>{const a=await loadGLB(n);if(!a)return null;const w=new THREE.Group(),k=2.09/1.91;a.scale.setScalar(k);a.position.y=.96*k;a.traverse(m=>{if(m.isMesh){if(!m.material.roughnessMap)m.material.roughness=.78;m.material.needsUpdate=true}});w.add(a);return w};
 const [ABAYA,LELAKI]=await Promise.all(['abaya','lelaki_asal'].map(loadAsal));
 const MAN=LELAKI,WOMAN=ABAYA,PEOPLE=!!(MAN&&WOMAN&&BOY&&GIRL);
 function fit(src,width,ry){const w=new THREE.Group(),o=src.clone(true);o.rotation.y=ry;w.add(o);let b=new THREE.Box3().setFromObject(w);o.scale.setScalar(width/(b.max.x-b.min.x));b=new THREE.Box3().setFromObject(w);o.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);o.traverse(m=>{if(m.isMesh){m.castShadow=!m.material.transparent;m.receiveShadow=true}});return w}
@@ -338,7 +338,11 @@ const canWalk=(x,z)=>x>-24&&x<55&&Math.abs(z)<60&&!inside(solid,x,z)&&!onRoad(x,
 function scatter(make,n,x0,x1,z0,z1){for(let i=0,t=0;i<n&&t<600;t++){const o=make(x0+Math.random()*(x1-x0),z0+Math.random()*(z1-z0),.65+Math.random()*.25);if(clash(rectOf(o),o))nature.remove(o);else i++}}
 scatter(makePalm,12,-24,30,-33,33);scatter(makeBroadleaf,14,-24,30,-33,33);
 function pattern(base,cols,diamond){const t=canvasTexture((c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,w,h);for(let y=16;y<h;y+=32)for(let x=16+(y%64?16:0);x<w;x+=32){c.fillStyle=cols[(x+y)/16%cols.length|0];c.beginPath();if(diamond){c.moveTo(x,y-13);c.lineTo(x+13,y);c.lineTo(x,y+13);c.lineTo(x-13,y)}else c.arc(x,y,8,0,7);c.fill()}},256,256);const m=mat(0xffffff);m.map=t;return m}
-const wear={plain:[0xa9c8ea,0x8e3218,0x2f6b4f,0x7b4a9e,0xd9a441,0x1f4e79,0xc65b7c,0x3f8f8a,0xe8e2d4].map(c=>mat(c)),print:null};
+const wear={
+ plain:[0x174c83,0x7a2432,0x236747,0x5c4388,0xc28a32,0x263746,0x9b456b,0x426b9a].map(c=>mat(c,.8)),
+ print:null,
+ hijab:[0xeadcc9,0x344d72,0x8c5368,0x58745c,0x393b4d,0xc4a46a].map(c=>mat(c,.86))
+};
 const P={blue:mat(0xbfe0f5),songket:pattern('#d9b978',['#8a4a62','#f3e0ae'],true),floral:pattern('#eef4ee',['#e05a86','#f08fb0','#7fae7a']),pink:mat(0xeea2b4),sky:mat(0xa9cbee),rust:mat(0x8e3218),check:pattern('#a83a36',['#6f1f28','#c98a5a'],true),skin:mat(0xf2b98a),black:mat(0x222226),brown:mat(0x6b432f),blush:mat(0xe98b86)};
 wear.print=[['#eef4ee',['#e05a86','#f08fb0','#7fae7a']],['#e8eefc',['#3f5fbf','#8aa4e8','#7fae7a']],['#fff3e0',['#d9772b','#b5443c','#6f9a4c']],['#f1e6f6',['#7b4a9e','#c38ad0','#4f8f7a']]].map(([b,c])=>pattern(b,c));
 // Pakaian tradisional Malaysia: variasi warna baju Melayu dan baju kurung.
@@ -352,7 +356,7 @@ const traditional={
 const LEG=.43,SHIN=.45,rigCache=new Map(),wires=[],adults=[];
 const ss=(x,a,b)=>THREE.MathUtils.smoothstep(x,a,b);
 function skinData(src,female){if(rigCache.has(src))return rigCache.get(src);src.updateMatrixWorld(true);const parts=[];
- src.traverse(c=>{if(!c.isMesh)return;const geo=c.geometry.clone().applyMatrix4(c.matrixWorld),p=geo.attributes.position,n=p.count,ix=new Uint16Array(n*4),wt=new Float32Array(n*4),face=c.material.name==='orig'||c.material.name==='asal';
+ src.traverse(c=>{if(!c.isMesh)return;const geo=c.geometry.clone().applyMatrix4(c.matrixWorld),p=geo.attributes.position,n=p.count,ix=new Uint16Array(n*4),wt=new Float32Array(n*4),face=c.material.name==='orig'||c.material.name==='asal'||/face|skin/i.test(c.material.name);
   const smile=new Float32Array(n*3),blink=new Float32Array(n*3),talk=new Float32Array(n*3);
   for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(x),L=x<0;let a=0,b=0,k=0;
    if(y>1.74)a=b=1;
@@ -391,53 +395,8 @@ function tinted(base,like){const k=base.uuid+like.uuid;if(!tints.has(k)){const m
 const hairMat=mat(0x241a16);
 function glbPerson(female,kid){const g=new THREE.Group(),r=a=>a[Math.random()*a.length|0],cloth=r(female&&!kid?wear.print:wear.plain),veil=female&&kid?hairMat:r(wear.plain);
  const rg=rigged(female?(kid?GIRL:WOMAN):(kid?BOY:MAN),female,m=>{const n=m.name;if(n==='cloth'||n==='sleeve')return tinted(m,cloth);if(n==='veil')return tinted(m,veil);return m});g.add(rg.root);
- addTraditionalOutfit(g,rg,female,kid);
  g.userData.rig=rg;g.userData.limbs=rg.limbs;g.scale.setScalar(kid?.38:.55);scene.add(g);return g}
 
-function addTraditionalOutfit(g,rg,female,kid){
- const pick=a=>a[(Math.random()*a.length)|0];
- const top=female?pick(traditional.women):pick(traditional.men);
- const samp=female?top:pick(traditional.samping);
- const hijab=pick(traditional.hijab);
- const hips=rg.hips, head=rg.head;
- // Blouse / baju Melayu: long sleeves and a clean, rounded tunic silhouette.
- const torso=new THREE.Mesh(RB(female?.48:.5,female?.57:.61,female?.29:.31),top);
- torso.position.set(0,.29,0);torso.castShadow=true;torso.receiveShadow=true;hips.add(torso);
- // Sleeves follow the upper-arm bones; this keeps them attached during arm movement.
- for(const arm of [rg.limbs[2],rg.limbs[3]]){
-   const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.105,.09,.43,16),top);
-   sleeve.position.set(0,-.16,0);sleeve.castShadow=true;arm.add(sleeve);
- }
- if(female){
-   // Kain panjang baju kurung, turun hingga buku lali.
-   const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.245,.32,.88,24,1,false),top);
-   skirt.position.set(0,-.49,0);skirt.castShadow=true;skirt.receiveShadow=true;hips.add(skirt);
-   // Tudung labuh yang menutup kepala dan bahu.
-   const hood=new THREE.Mesh(new THREE.SphereGeometry(.39,24,16,0,Math.PI*2,0,Math.PI*.72),hijab);
-   hood.position.set(0,.77,-.015);hood.scale.set(1.02,1.08,.94);hood.castShadow=true;head.add(hood);
-   const front=new THREE.Mesh(RB(.43,.34,.10),hijab);
-   front.position.set(0,.42,.13);front.castShadow=true;hips.add(front);
- }else{
-   // Seluar panjang dan samping songket di pinggang.
-   const pants=mat(0x263747,.84);
-   for(const side of [-1,1]){
-     const leg=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.68,16),pants);
-     leg.position.set(side*.115,-.48,0);leg.castShadow=true;hips.add(leg);
-   }
-   const kain=new THREE.Mesh(new THREE.CylinderGeometry(.275,.29,.31,24,1,false),samp);
-   kain.position.set(0,-.055,.015);kain.castShadow=true;kain.receiveShadow=true;hips.add(kain);
-   // Pesak, kolar cekak musang, butang dan songkok.
-   const collar=new THREE.Mesh(RB(.19,.075,.12),mat(0xf2e5c8,.7));
-   collar.position.set(0,.61,.02);hips.add(collar);
-   for(let j=0;j<3;j++){
-     const button=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),mat(0xe8c46a,.35,.35));
-     button.position.set(0,.49-j*.09,.165);hips.add(button);
-   }
-   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.17,.18,.16,20),mat(0x17191d,.72));
-   cap.position.set(0,.24,0);cap.castShadow=true;head.add(cap);
- }
- g.userData.traditionalOutfit=female?(kid?'Baju Kurung Budak':'Baju Kurung Dewasa'):(kid?'Baju Melayu Budak':'Baju Melayu Dewasa');
-}
 function makePerson(female,kid){if(PEOPLE)return glbPerson(female,kid);
  const r=a=>a[Math.random()*a.length|0],cloth=r(female&&!kid?wear.print:wear.plain),veil=r(wear.plain);
  const g=new THREE.Group(),limbs=[];
