@@ -37,7 +37,7 @@
  <div class="brand"><strong>IJAN CITY BUILDER</strong><small>EDISI MAINAN MALAYSIA · ENVIRONMENT V2</small></div>
  <div class="stats"><span>🪙 <b id="money">12,500</b></span><span>👨‍👩‍👧 <b id="people">128</b></span><span>⭐ <b>1</b></span></div>
 </div>
-<div class="hint" id="hint">1 jari gerak · 2 jari pusing · Cubit zum</div><div class="toast" id="toast"></div>
+<div class="hint" id="hint">1 jari gerak · 2 jari pusing · Cubit zum · W: Wireframe</div><div class="toast" id="toast"></div>
 <div class="actionbar">
  <button class="round" id="zoomIn">＋</button><button class="round" id="zoomOut">－</button>
  <button class="round" id="homeView">⌂</button><button class="round" id="info">i</button>
@@ -341,6 +341,13 @@ function pattern(base,cols,diamond){const t=canvasTexture((c,w,h)=>{c.fillStyle=
 const wear={plain:[0xa9c8ea,0x8e3218,0x2f6b4f,0x7b4a9e,0xd9a441,0x1f4e79,0xc65b7c,0x3f8f8a,0xe8e2d4].map(c=>mat(c)),print:null};
 const P={blue:mat(0xbfe0f5),songket:pattern('#d9b978',['#8a4a62','#f3e0ae'],true),floral:pattern('#eef4ee',['#e05a86','#f08fb0','#7fae7a']),pink:mat(0xeea2b4),sky:mat(0xa9cbee),rust:mat(0x8e3218),check:pattern('#a83a36',['#6f1f28','#c98a5a'],true),skin:mat(0xf2b98a),black:mat(0x222226),brown:mat(0x6b432f),blush:mat(0xe98b86)};
 wear.print=[['#eef4ee',['#e05a86','#f08fb0','#7fae7a']],['#e8eefc',['#3f5fbf','#8aa4e8','#7fae7a']],['#fff3e0',['#d9772b','#b5443c','#6f9a4c']],['#f1e6f6',['#7b4a9e','#c38ad0','#4f8f7a']]].map(([b,c])=>pattern(b,c));
+// Pakaian tradisional Malaysia: variasi warna baju Melayu dan baju kurung.
+const traditional={
+ men:[0x174c83,0x7a2432,0x236747,0x5c4388,0xc28a32,0x263746].map(c=>mat(c,.78)),
+ women:[0x9b456b,0x426b9a,0x39745c,0x8a6338,0x76528d,0xb65e48].map(c=>mat(c,.82)),
+ samping:[pattern('#d6b66e',['#70465b','#f4e0a5','#9b6a32'],true),pattern('#b9c9d8',['#31577b','#e9d9aa'],true),pattern('#c88d9f',['#713f59','#f0d6bd'],true)],
+ hijab:[0xeadcc9,0x344d72,0x8c5368,0x58745c,0x393b4d,0xc4a46a].map(c=>mat(c,.86))
+};
 // ===== rangka (linear blend skinning), two-bone IK, blendshape muka =====
 const LEG=.43,SHIN=.45,rigCache=new Map(),wires=[],adults=[];
 const ss=(x,a,b)=>THREE.MathUtils.smoothstep(x,a,b);
@@ -353,9 +360,7 @@ function skinData(src,female){if(rigCache.has(src))return rigCache.get(src);src.
    else if(ax>.2&&y>.8&&y<1.66){const up=L?6:8,k2=1-ss(y,1.15,1.29);if(y>1.4){a=0;b=up;k=ss(ax,.18,.27)}else{a=up;b=up+1;k=k2}}
    else if(y<1.04){const th=L?2:4,low=1-ss(y,.46,.6),hip=ss(y,.86,1.04);
     if(female){a=0;b=low>.5?th+1:th;k=(1-hip)*.75*ss(ax,0,.07)}else if(y>.75){a=th;b=0;k=hip}else{a=th;b=th+1;k=low}}
-   // Elakkan mesh badan tertarik/terkoyak pada sambungan tangan dan pinggang.
-   // Kekalkan setiap bahagian model pada tulang utama; bentuk asal GLB tidak berubah.
-   ix.set([0,0,0,0],i*4);wt.set([1,0,0,0],i*4);
+   ix.set([a,b,0,0],i*4);wt.set([1-k,k,0,0],i*4);
    if(face&&z>.03&&ax<.075){if(y>1.8&&y<1.89)smile[i*3+1]=.016*ss(ax,.01,.04);if(y>1.9&&y<1.965&&ax>.012)blink[i*3+1]=-.022;if(y>1.76&&y<1.845)talk[i*3+1]=-.02}}
   geo.setAttribute('skinIndex',new THREE.BufferAttribute(ix,4));geo.setAttribute('skinWeight',new THREE.BufferAttribute(wt,4));
   if(face){geo.morphAttributes.position=[smile,blink,talk].map(m=>new THREE.BufferAttribute(m,3));geo.morphTargetsRelative=true}
@@ -368,6 +373,7 @@ function rigged(src,female,paint){const root=new THREE.Group(),bones=[],B=(paren
   const w=new THREE.SkinnedMesh(geo,wireMat);root.add(w);w.bind(skel,new THREE.Matrix4());w.frustumCulled=false;w.visible=wireOn;wires.push(w);if(s.morphTargetInfluences)w.morphTargetInfluences=s.morphTargetInfluences}
  root.userData.baked=true;return{root,head,hips,limbs:[tL,tR,uL,uR],knees:[sL,sR],faces,seed:Math.random()*9}}
 const wireMat=new THREE.MeshBasicMaterial({color:0x35f0c0,wireframe:true});let wireOn=false;
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='w'){wireOn=!wireOn;for(const mesh of wires)mesh.visible=wireOn;document.getElementById('toast').textContent=wireOn?'Wireframe Overlay: ON':'Wireframe Overlay: OFF';const t=document.getElementById('toast');t.style.opacity=1;setTimeout(()=>t.style.opacity=0,1100)}});
 // two-bone IK: letak tapak kaki, kira sudut pangkal paha dan lutut
 function legIK(thigh,knee,z,y){const d=Math.min(Math.hypot(z,y),LEG+SHIN-.001),c=v=>Math.acos(THREE.MathUtils.clamp(v,-1,1));
  thigh.rotation.x=-(Math.atan2(z,-y)+c((LEG*LEG+d*d-SHIN*SHIN)/(2*LEG*d)));knee.rotation.x=Math.PI-c((LEG*LEG+SHIN*SHIN-d*d)/(2*LEG*SHIN))}
@@ -385,9 +391,53 @@ function tinted(base,like){const k=base.uuid+like.uuid;if(!tints.has(k)){const m
 const hairMat=mat(0x241a16);
 function glbPerson(female,kid){const g=new THREE.Group(),r=a=>a[Math.random()*a.length|0],cloth=r(female&&!kid?wear.print:wear.plain),veil=female&&kid?hairMat:r(wear.plain);
  const rg=rigged(female?(kid?GIRL:WOMAN):(kid?BOY:MAN),female,m=>{const n=m.name;if(n==='cloth'||n==='sleeve')return tinted(m,cloth);if(n==='veil')return tinted(m,veil);return m});g.add(rg.root);
- if(kid&&!female){addCylinder(g,0,.58,0,.18,.22,.42,P.check,20).scale.z=.78;const cap=new THREE.Mesh(new THREE.CylinderGeometry(.16,.17,.19,20),P.black);cap.position.set(0,.31,0);rg.head.add(cap)}
- if(kid&&female)addCylinder(g,0,.86,0,.18,.3,.2,P.sky,20).scale.z=.8;
+ addTraditionalOutfit(g,rg,female,kid);
  g.userData.rig=rg;g.userData.limbs=rg.limbs;g.scale.setScalar(kid?.38:.55);scene.add(g);return g}
+
+function addTraditionalOutfit(g,rg,female,kid){
+ const pick=a=>a[(Math.random()*a.length)|0];
+ const top=female?pick(traditional.women):pick(traditional.men);
+ const samp=female?top:pick(traditional.samping);
+ const hijab=pick(traditional.hijab);
+ const hips=rg.hips, head=rg.head;
+ // Blouse / baju Melayu: long sleeves and a clean, rounded tunic silhouette.
+ const torso=new THREE.Mesh(RB(female?.48:.5,female?.57:.61,female?.29:.31),top);
+ torso.position.set(0,.29,0);torso.castShadow=true;torso.receiveShadow=true;hips.add(torso);
+ // Sleeves follow the upper-arm bones; this keeps them attached during arm movement.
+ for(const arm of [rg.limbs[2],rg.limbs[3]]){
+   const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.105,.09,.43,16),top);
+   sleeve.position.set(0,-.16,0);sleeve.castShadow=true;arm.add(sleeve);
+ }
+ if(female){
+   // Kain panjang baju kurung, turun hingga buku lali.
+   const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.245,.32,.88,24,1,false),top);
+   skirt.position.set(0,-.49,0);skirt.castShadow=true;skirt.receiveShadow=true;hips.add(skirt);
+   // Tudung labuh yang menutup kepala dan bahu.
+   const hood=new THREE.Mesh(new THREE.SphereGeometry(.39,24,16,0,Math.PI*2,0,Math.PI*.72),hijab);
+   hood.position.set(0,.77,-.015);hood.scale.set(1.02,1.08,.94);hood.castShadow=true;head.add(hood);
+   const front=new THREE.Mesh(RB(.43,.34,.10),hijab);
+   front.position.set(0,.42,.13);front.castShadow=true;hips.add(front);
+ }else{
+   // Seluar panjang dan samping songket di pinggang.
+   const pants=mat(0x263747,.84);
+   for(const side of [-1,1]){
+     const leg=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.68,16),pants);
+     leg.position.set(side*.115,-.48,0);leg.castShadow=true;hips.add(leg);
+   }
+   const kain=new THREE.Mesh(new THREE.CylinderGeometry(.275,.29,.31,24,1,false),samp);
+   kain.position.set(0,-.055,.015);kain.castShadow=true;kain.receiveShadow=true;hips.add(kain);
+   // Pesak, kolar cekak musang, butang dan songkok.
+   const collar=new THREE.Mesh(RB(.19,.075,.12),mat(0xf2e5c8,.7));
+   collar.position.set(0,.61,.02);hips.add(collar);
+   for(let j=0;j<3;j++){
+     const button=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),mat(0xe8c46a,.35,.35));
+     button.position.set(0,.49-j*.09,.165);hips.add(button);
+   }
+   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.17,.18,.16,20),mat(0x17191d,.72));
+   cap.position.set(0,.24,0);cap.castShadow=true;head.add(cap);
+ }
+ g.userData.traditionalOutfit=female?(kid?'Baju Kurung Budak':'Baju Kurung Dewasa'):(kid?'Baju Melayu Budak':'Baju Melayu Dewasa');
+}
 function makePerson(female,kid){if(PEOPLE)return glbPerson(female,kid);
  const r=a=>a[Math.random()*a.length|0],cloth=r(female&&!kid?wear.print:wear.plain),veil=r(wear.plain);
  const g=new THREE.Group(),limbs=[];
