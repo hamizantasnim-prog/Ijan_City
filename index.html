@@ -108,6 +108,9 @@ const M={
  glass:mat(0x9fd8e0,.12),frame:mat(0xfff8ec),metal:mat(0x9a9498,.3,.4),green:mat(0x7fb58a),leaf:mat(0x78b66a),leaf2:mat(0x9acb72),trunk:mat(0xb47b56),
  water:mat(0x7fd0d6,.1),gold:mat(0xf2bd5c,.25,.5),roadLine:mat(0xfff8ec),red:mat(0xe9728a),roofGreen:mat(0x63b49a)
 };
+// Aspal kasar berbutir halus: tekstur dijana dalam HTML5, tanpa fail luaran.
+{const tex=canvasTexture((c,w,h)=>{c.fillStyle='#34383b';c.fillRect(0,0,w,h);let seed=9173;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};for(let i=0;i<18000;i++){const v=35+(rnd()*65|0);c.fillStyle=`rgba(${v},${v},${v},${.12+rnd()*.35})`;const x=rnd()*w,y=rnd()*h,r=.35+rnd()*1.6;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}for(let i=0;i<150;i++){c.strokeStyle='rgba(8,10,12,.12)';c.lineWidth=.5+rnd();c.beginPath();let x=rnd()*w,y=rnd()*h;c.moveTo(x,y);c.lineTo(x+(rnd()-.5)*22,y+(rnd()-.5)*12);c.stroke()}},512,512,3,1);tex.repeat.set(3,1);M.road.map=tex;M.road.color.set(0xffffff);M.road.roughness=.96;M.road.metalness=0;M.road.needsUpdate=true}
+
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,130),M.grass);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.position.x=-10;scene.add(ground);
 const buildings=new THREE.Group(),roads=new THREE.Group(),nature=new THREE.Group(),props=new THREE.Group();scene.add(buildings,roads,nature,props);
 const pickables=[];
@@ -422,13 +425,70 @@ function prof(g,pts,width,m,bev=.08){const p=new THREE.Shape();p.moveTo(...pts[0
 function lamps2(g,front,back,y,z){for(const s of [-z,z]){addBox(g,front,y,s,.07,.14,.32,mat(0xf4faff,.04,.6));addBox(g,back,y,s,.07,.18,.22,mat(0xb5121b,.15,.3))}
  addBox(g,front+.01,y-.22,0,.05,.18,z*1.2,mat(0x14161a,.5,.5));for(const e of [front+.05,back-.03])addBox(g,e,y-.13,0,.02,.13,.44,mat(0xf2f2ee,.4))}
 function arches(xs,r,f,b){const p=[[b,.34]];for(const x of xs){p.push([x-r,.3],[x-r,r*2.5,x,r*2.35],[x+r,r*2.5,x+r,.3])}p.push([f,.34]);return p}
-function makeAxia(kind){const g=new THREE.Group(),c=kind==='teksi'?0xd01f2b:kind==='polis'?0xf4f4f0:[0x1f5fbf,0xc62828,0x2e7d4f,0xe9eaec,0x222428,0xf2a50c,0x9aa0a6,0x0f8b8d][Math.random()*8|0],p=carPaint(c),gl=mat(0x16222c,.04,.7),dk=mat(0x14161a,.6);
+function makeAxia(kind){
+ const g=new THREE.Group(),c=kind==='teksi'?0xd01f2b:kind==='polis'?0xf4f4f0:0xbfc3c7,p=carPaint(c),gl=mat(0x182b36,.075,.62),dk=mat(0x14161a,.62),chrome=mat(0xdce2e6,.2,.82),lamp=mat(0xf5fbff,.08,.45),tail=mat(0xc7192d,.18,.25),black=mat(0x101316,.8);
+ // Bentuk badan hatchback Axia: bonet rendah, kabin tinggi dan hatch belakang.
  prof(g,[...arches([-1.15,1.15],.43,1.72,-1.72),[1.86,.6,1.68,.78],[1.25,.95,.75,.98],[-1.6,1.05],[-1.86,.8,-1.72,.34]],1.5,p,.1);
  prof(g,[[.85,.99],[.3,1.55,-.05,1.62],[-1.1,1.68,-1.4,1.52],[-1.68,1.03]],1.32,gl,.07);
  prof(g,[[.15,1.6],[-.6,1.76,-1.36,1.58],[-1.34,1.53],[-.6,1.66,.15,1.55]],1.4,p,.05);
- for(const z of [-.77,.77]){addBox(g,-.45,1.02,z,.09,.6,.04,p);addBox(g,.72,1.02,z*1.18,.18,.15,.2,p);for(const x of [.05,-.95])addBox(g,x,.9,z*1.11,.22,.05,.02,mat(0xd5d9de,.2,.9));for(const x of [.6,-.4])addBox(g,x,.48,z*1.11,.015,.46,.01,dk)}
- lamps2(g,1.76,-1.78,.66,.55);for(const x of [-1.15,1.15])for(const z of [-.78,.78])wheel(g,x,z,.36);
- g.scale.setScalar(.66);if(kind)decor(g,kind);scene.add(g);return g}
+ // Bonet, garis badan, pintu dan pemegang pintu.
+ for(const z of [-.77,.77]){
+  addBox(g,-.45,1.02,z,.09,.6,.04,p);addBox(g,.72,1.02,z*1.18,.18,.15,.2,p);
+  for(const x of [.05,-.95])addBox(g,x,.9,z*1.11,.22,.05,.02,chrome);
+  for(const x of [.6,-.4])addBox(g,x,.48,z*1.11,.015,.46,.01,dk);
+  addBox(g,-.48,1.22,z*1.01,.27,.045,.045,chrome);
+  // Cermin sisi dengan tapak hitam.
+  addBox(g,.68,1.25,z*1.18,.25,.13,.2,dk);addBox(g,.76,1.29,z*1.3,.2,.12,.12,p);
+  // Tingkap sisi berasingan dan tiang tingkap.
+  for(const [x,w,h,y] of [[-.98,.52,.42,1.34],[-.28,.72,.47,1.34],[.48,.42,.39,1.31]]){
+   const win=new THREE.Mesh(new THREE.PlaneGeometry(w,h),gl);win.position.set(x,y,z*1.006);g.add(win);
+  }
+  addBox(g,-.63,1.35,z*1.012,.045,.48,.035,p);addBox(g,.12,1.35,z*1.012,.045,.48,.035,p);
+  // Arch trim dan side skirt.
+  for(const x of [-1.15,1.15]){const arc=new THREE.Mesh(new THREE.TorusGeometry(.405,.035,8,32,Math.PI),dk);arc.rotation.z=Math.PI;arc.position.set(x,.37,z*.79);g.add(arc)}
+  addBox(g,0,.29,z*.78,1.55,.09,.08,dk);
+ }
+ // Cermin hadapan dan belakang berkilat.
+ const wind=new THREE.Mesh(new THREE.PlaneGeometry(1.12,.53),gl);wind.position.set(.53,1.35,0);wind.rotation.y=Math.PI/2;wind.rotation.z=-.25;g.add(wind);
+ const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(.95,.48),gl);rearGlass.position.set(-1.48,1.36,0);rearGlass.rotation.y=Math.PI/2;rearGlass.rotation.z=.2;g.add(rearGlass);
+ // Lampu hadapan bentuk tirus, lampu belakang menegak.
+ lamps2(g,1.76,-1.78,.66,.55);
+ for(const z of [-.58,.58]){
+  const h=new THREE.Mesh(new THREE.BoxGeometry(.08,.25,.28),lamp);h.position.set(1.79,.72,z);g.add(h);
+  const t=new THREE.Mesh(new THREE.BoxGeometry(.08,.38,.2),tail);t.position.set(-1.79,.78,z);g.add(t);
+  addBox(g,-1.82,.56,z,.07,.09,.19,mat(0xfff1e5,.25));
+ }
+ // Grille hitam berlapis krom, logo, bumper dan nombor pendaftaran.
+ addBox(g,1.875,.62,0,.075,.31,1.12,black);
+ for(const y of [.52,.61,.70])addBox(g,1.92,y,0,.035,.025,1.08,chrome);
+ addBox(g,1.93,.37,0,.08,.18,1.42,dk);
+ addBox(g,1.985,.39,0,.025,.07,.42,chrome);
+ const badge=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,8,24),chrome);badge.position.set(1.95,.66,0);badge.rotation.y=Math.PI/2;g.add(badge);
+ const plateMat=mat(0x090b0e,.4),plateText=canvasTexture((ctx,w,h)=>{ctx.fillStyle='#090b0e';ctx.fillRect(0,0,w,h);ctx.fillStyle='#fff';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('KGG 2599',w/2,h/2)},256,64);
+ const plate=new THREE.Mesh(new THREE.PlaneGeometry(.52,.13),new THREE.MeshBasicMaterial({map:plateText}));plate.position.set(1.97,.43,0);plate.rotation.y=Math.PI/2;g.add(plate);
+ // Rim aloi lima jejari dan tayar hitam.
+ for(const x of [-1.15,1.15])for(const z of [-.78,.78])wheel(g,x,z,.36);
+ // Lampu brek atas, wiper dan antena.
+ addBox(g,-1.77,1.53,0,.05,.055,.42,tail);
+ for(const z of [-.24,.24])addBox(g,.94,1.08,z,.34,.025,.025,dk);
+ addBox(g,-.8,1.78,0,.035,.13,.035,dk);
+ g.scale.setScalar(.66);if(kind)decor(g,kind);scene.add(g);g.userData.trafficLength=3.9;return g
+}
+// Muat turun model Axia 3D sebagai GLB sebenar menggunakan GLTFExporter.
+const axiaGlbButton=document.createElement('button');
+axiaGlbButton.textContent='🚗 GLB AXIA';
+axiaGlbButton.style.cssText='position:fixed;left:10px;top:225px;z-index:30;border:2px solid #fff;border-radius:14px;padding:8px 11px;font-size:12px;font-weight:800;background:#fff6e8;color:#6b4636;box-shadow:0 4px 0 #e6c3a0';
+axiaGlbButton.addEventListener('click',()=>{
+ const model=makeAxia();scene.remove(model);
+ for(let i=VEH.length-1;i>=0;i--)if(VEH[i].o===model)VEH.splice(i,1);
+ const exporter=new GLTFExporter();
+ exporter.parse(model,result=>{
+  const blob=new Blob([result],{type:'model/gltf-binary'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='IJAN_Perodua_Axia_Silver.glb';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('GLB Perodua Axia berjaya dijana');
+ },err=>{console.error(err);toast('Gagal menjana GLB Axia')},{binary:true,onlyVisible:true});
+});
+document.body.appendChild(axiaGlbButton);
 function makeTruck(kind){const g=new THREE.Group(),bomba=kind==='bomba',p=carPaint(bomba?0xc31620:0xf2f3f4),gl=mat(0x16222c,.04,.7),stripe=carPaint(bomba?0xf2c40f:0xd21f2b);
  prof(g,[...arches([-1.4,1.45],.5,2.15,-2.2),[2.3,.9,2.2,1.2],[1.75,2.05],[1.6,2.2,1.35,2.2],[-2.2,2.2]],1.7,p,.1);
  for(const z of [-.96,.96]){addBox(g,1.35,1.35,z,.6,.6,.03,gl);addBox(g,-.15,1.05,z,4.1,.18,.02,stripe);for(const x of [-1.6,-.7,.2])addBox(g,x,1.35,z,.03,.75,.02,mat(0x7b8086,.3,.8));label(g,bomba?'BOMBA':'AMBULANS',1.8,-.7,1.85,z*1.02,z>0?0:Math.PI,bomba?'#c31620':'#fff',bomba?'#fff':'#c31620')}
