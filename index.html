@@ -833,6 +833,29 @@ function pcf(){if(shadowTick++%60===0)scene.traverse(o=>{if(o.isMesh&&!o.isSkinn
  sun.target.position.copy(controls.target);sun.position.copy(controls.target).add(sunOff)}
 for(const [k,v] of Object.entries({left:-24,right:24,top:24,bottom:-24}))sun.shadow.camera[k]=v;sun.shadow.camera.far=300;sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.bias=-.0005;sun.shadow.camera.updateProjectionMatrix();scene.add(sun.target);
 const wb=document.createElement('button');wb.textContent='🕸️';wb.style.cssText='position:fixed;left:10px;top:325px;z-index:20;border:2px solid #fff;border-radius:50%;width:42px;height:42px;font-size:19px;background:#fff6e8;opacity:.5';wb.onclick=()=>{wireOn=!wireOn;for(const w of wires)w.visible=wireOn;wb.style.opacity=wireOn?1:.5};document.body.appendChild(wb);
+
+// ===== Pesisir: pantai, laut, lapangan terbang, foliage, color grading =====
+{const G=new THREE.Group();scene.add(G);
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.style.filter='saturate(1.18) contrast(1.06)';renderer.toneMappingExposure=.98;
+const std=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const put3=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.receiveShadow=true;G.add(o);return o};
+const slab=(w,d,c,x,y,z,r,mt)=>put3(new THREE.BoxGeometry(w,.4,d),std(c,r,mt),x,y-.2,z);
+slab(900,900,'#1787c9',-10,-.7,0,.15,.3);slab(170,174,'#f0d49a',-10,-.12,22);
+slab(90,24,'#9aa0a6',-10,.02,84);slab(110,8,'#33373c',-10,.05,92);
+for(let x=-60;x<=40;x+=7)slab(3.5,.4,'#ffffff',x,.08,92);
+for(let i=0;i<9;i++){const h=put3(new THREE.CylinderGeometry(4,4,4.4,20,1,false,0,Math.PI),std(i%2?'#eef6fb':'#2d8fd5',.25,.4),-28+i*4.4,.2,77);h.rotation.z=Math.PI/2}
+put3(new THREE.CylinderGeometry(.8,1.1,12,12),std('#dfe6ea',.5),-38,6,80);put3(new THREE.CylinderGeometry(2.2,1.5,2,16),std('#2d8fd5',.2,.6),-38,13,80);
+for(const [x,c] of [[-20,'#e8442e'],[0,'#2aa7df'],[20,'#f5c518']]){const p=new THREE.Group();p.position.set(x,1.2,85);G.add(p);
+ for(const [geo,col,px,py] of [[new THREE.CapsuleGeometry(.7,5,6,12).rotateZ(Math.PI/2),'#f7f7f7',0,0],[new THREE.BoxGeometry(1.4,.15,7),c,0,-.1],[new THREE.BoxGeometry(.9,1.8,.2),c,-2.9,1]]){const o=new THREE.Mesh(geo,std(col,.3,.3));o.position.set(px,py,0);p.add(o)}}
+const D=new THREE.Object3D(),R=(a,b)=>a+Math.random()*(b-a);
+const inst=(geo,c,list)=>{const m=new THREE.InstancedMesh(geo,std(c),list.length);list.forEach((a,i)=>{D.position.set(a[0],0,a[1]);D.rotation.set(0,a[3],0);D.scale.setScalar(a[2]);D.updateMatrix();m.setMatrixAt(i,D.matrix)});G.add(m)};
+const palm=[];for(let x=-90;x<=70;x+=9)palm.push([x+R(-2,2),R(68,71),R(.8,1.2),R(0,6)],[x+R(-2,2),-R(68,72),R(.8,1.2),R(0,6)]);
+for(let z=-60;z<=95;z+=9)palm.push([-R(89,93),z,R(.8,1.2),R(0,6)],[R(69,73),z,R(.8,1.2),R(0,6)]);
+inst(new THREE.CylinderGeometry(.18,.32,4,7).translate(0,2,0),'#8a6238',palm);
+for(let k=0;k<6;k++)inst(new THREE.ConeGeometry(.45,2.8,4).rotateZ(-1.85).translate(1.3,3.9,0).rotateY(k*1.047),'#3c9a35',palm);
+inst(new THREE.ConeGeometry(.16,.5,4).translate(0,.25,0),'#5fa62f',Array.from({length:1500},()=>[R(-85,65),(Math.random()<.5?-1:1)*R(65.5,68),R(.6,1.3),0]));
+inst(new THREE.DodecahedronGeometry(1.4),'#a98158',Array.from({length:40},()=>[R(-95,75),R(101,107),R(.5,1.4),R(0,6)]));
+}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);controls.update();
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;syncPeople();
